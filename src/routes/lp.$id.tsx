@@ -5,7 +5,7 @@ import { pricesQuery, pulseQuery } from "@/lib/queries";
 import { LAUNCHPADS } from "@/lib/launchpads";
 import { int, pct, usd } from "@/lib/format";
 import type { Point } from "@/lib/types";
-import { Battery } from "@/components/pulse/Battery";
+import { Battery, CalibrationBadge } from "@/components/pulse/Battery";
 import { Sparkline } from "@/components/pulse/Sparkline";
 import { Attribution, MockNotice } from "@/components/pulse/Attribution";
 import { Card } from "@/components/ui/card";
@@ -72,6 +72,7 @@ function Detail() {
       </div>
       <Card className="p-5 sm:p-6">
         <Battery score={p?.score ?? 0} size="lg" />
+        <div className="mt-4"><CalibrationBadge days={series?.historyDays ?? 0} /></div>
       </Card>
 
       <div>

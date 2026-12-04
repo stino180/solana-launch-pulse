@@ -1,5 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { bandFor, marketScore } from "@/lib/score";
+import { bandFor, blendSubScore, marketScore, relativeScore, relativeWeight } from "@/lib/score";
+
+describe("relative baseline scoring", () => {
+  it("returns 50 for flat history", () => {
+    expect(relativeScore(12, [12, 12, 12])).toBe(50);
+  });
+
+  it("caps the relative weight at 0.7", () => {
+    expect(relativeWeight(7)).toBe(0.7);
+    expect(relativeWeight(30)).toBe(0.7);
+  });
+
+  it("keeps the current absolute score with zero history", () => {
+    expect(blendSubScore(63, 5, 0)).toBe(63);
+  });
+
+  it("blends absolute and relative scores by days of history", () => {
+    expect(blendSubScore(40, 80, 3)).toBe(52);
+  });
+});
 
 describe("battery bands", () => {
   it("maps scores to the requested labels", () => {

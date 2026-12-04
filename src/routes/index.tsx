@@ -4,7 +4,7 @@ import { pulseQuery } from "@/lib/queries";
 import { marketScore } from "@/lib/score";
 import { verdict } from "@/lib/verdict";
 import { int, pct, usd } from "@/lib/format";
-import { Battery, BandLegend } from "@/components/pulse/Battery";
+import { Battery, BandLegend, CalibrationBadge } from "@/components/pulse/Battery";
 import { Attribution, MockNotice } from "@/components/pulse/Attribution";
 import { Card } from "@/components/ui/card";
 
@@ -59,6 +59,7 @@ function Overview() {
                   <span className="shrink-0 text-xs text-muted-foreground group-hover:text-primary">Details →</span>
                 </div>
                 <Battery score={p?.score ?? 0} size="md" />
+                <div className="mt-3"><CalibrationBadge days={lp.historyDays} /></div>
                 <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
                   <Stat label="New pools 24h" value={int(p?.newPools24h ?? 0)} />
                   <Stat label="Volume 24h" value={usd(p?.volume24hUsd ?? 0)} />

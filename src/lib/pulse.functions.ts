@@ -5,6 +5,7 @@ import type { PulseData, Point, PricePoint, TopLaunch } from "./types";
 import { mockPrices, mockSeries, mockTopLaunches } from "./mock";
 import { publicDb } from "./db.server";
 import { cgFetch } from "./coingecko.server";
+import { calibratePoints } from "./score";
 
 const n = (v: unknown) => (v == null ? 0 : Number(v));
 
@@ -22,7 +23,8 @@ export const getPulse = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ period: z.enum(PERIODS) }).parse(d))
   .handler(async ({ data }): Promise<PulseData> => {
     const days = periodDays(data.period);
-    const since = new Date(Date.now() - days * 86_400_000).toISOString();
+    const measuredAt = Date.now();
+    const since = new Date(measuredAt - Math.max(days, 7) * 86_400_000).toISOString();
     try {
       const db = publicDb();
       const rows: Record<string, unknown>[] = [];
@@ -38,28 +40,26 @@ export const getPulse = createServerFn({ method: "GET" })
         if (!page || page.length < 1000) break;
       }
       if (rows.length === 0) throw new Error("no snapshots");
-      const launchpads = LAUNCHPADS.map((lp) => ({
-        ...lp,
-        points: thin(
-          rows
-            .filter((r) => r["launchpad_id"] === lp.id)
-            .map((r) => ({
-              t: Date.parse(String(r["captured_at"])),
-              newPools24h: n(r["new_pools_24h"]),
-              volume24hUsd: n(r["volume_24h_usd"]),
-              pct1mFdv: n(r["pct_1m_fdv"]),
-              tokenChange7d: r["token_change_7d"] == null ? null : n(r["token_change_7d"]),
-              tokenPrice: r["token_price_usd"] == null ? null : n(r["token_price_usd"]),
-              sNewPools: n(r["score_new_pools"]),
-              sVolume: n(r["score_volume"]),
-              sFdv1m: n(r["score_1m_fdv"]),
-              sToken: n(r["score_token"]),
-              score: n(r["score"]),
-            })),
-          200,
-        ),
-      }));
-      return { isMock: false, updatedAt: Date.now(), launchpads };
+      const launchpads = LAUNCHPADS.map((lp) => {
+        const rawPoints = rows
+          .filter((r) => r["launchpad_id"] === lp.id)
+          .map((r) => ({
+            t: Date.parse(String(r["captured_at"])),
+            newPools24h: n(r["new_pools_24h"]),
+            volume24hUsd: n(r["volume_24h_usd"]),
+            pct1mFdv: n(r["pct_1m_fdv"]),
+            tokenChange7d: r["token_change_7d"] == null ? null : n(r["token_change_7d"]),
+            tokenPrice: r["token_price_usd"] == null ? null : n(r["token_price_usd"]),
+            sNewPools: n(r["score_new_pools"]),
+            sVolume: n(r["score_volume"]),
+            sFdv1m: n(r["score_1m_fdv"]),
+            sToken: n(r["score_token"]),
+            score: n(r["score"]),
+          }));
+        const calibrated = calibratePoints(rawPoints, measuredAt);
+        return { ...lp, historyDays: calibrated.historyDays, points: thin(calibrated.points, 200) };
+      });
+      return { isMock: false, updatedAt: measuredAt, launchpads };
     } catch {
       return { isMock: true, updatedAt: Date.now(), launchpads: mockSeries(days, days > 7 ? 240 : days > 1 ? 60 : 15) };
     }

@@ -6,7 +6,7 @@ import { LAUNCHPADS, PERIODS, type Period } from "@/lib/launchpads";
 import { int, pct, usd } from "@/lib/format";
 import type { LaunchpadSeries, Point } from "@/lib/types";
 import { Attribution, MockNotice } from "@/components/pulse/Attribution";
-import { Battery } from "@/components/pulse/Battery";
+import { Battery, CalibrationBadge } from "@/components/pulse/Battery";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -99,6 +99,7 @@ function Compare() {
           <Card key={lp.id} className="p-4">
             <div className="mb-2 truncate font-semibold">{lp.name}</div>
             <Battery score={lp.points[lp.points.length - 1]?.score ?? 0} size="sm" />
+            <div className="mt-3"><CalibrationBadge days={lp.historyDays} /></div>
           </Card>
         ))}
       </div>

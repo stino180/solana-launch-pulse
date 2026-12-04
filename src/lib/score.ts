@@ -1,4 +1,6 @@
 // Pure scoring rules for the Launchpad Pulse battery (0-100).
+import type { Point } from "./types";
+
 export type Band = "Dead" | "Cooling" | "Steady" | "Busy" | "Mania";
 
 export function bandFor(score: number): Band {
@@ -10,6 +12,27 @@ export function bandFor(score: number): Band {
 }
 
 const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
+
+/** Score a value against its own baseline; an empty or flat baseline is neutral. */
+export function relativeScore(value: number, history: number[]): number {
+  const values = history.filter(Number.isFinite);
+  if (values.length === 0 || !Number.isFinite(value)) return 50;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  if (max === min) return 50;
+  return clamp(((value - min) / (max - min)) * 100);
+}
+
+/** Relative scoring ramps up by 10% per day and never exceeds 70%. */
+export function relativeWeight(daysOfHistory: number): number {
+  const days = Number.isFinite(daysOfHistory) ? Math.max(0, daysOfHistory) : 0;
+  return Math.min(0.7, 0.1 * days);
+}
+
+export function blendSubScore(absolute: number, relative: number, daysOfHistory: number): number {
+  const weight = relativeWeight(daysOfHistory);
+  return clamp((1 - weight) * absolute + weight * relative);
+}
 
 function logScale(v: number, lo: number, hi: number): number {
   if (!(v > lo)) return 0;
@@ -45,6 +68,37 @@ export function computeScores(m: {
     token: scoreToken(m.tokenChange7d),
   };
   return { ...s, score: overallScore(s) };
+}
+
+const BASELINE_MS = 7 * 86_400_000;
+
+/** Blend every point with the launchpad's current seven-day baseline. */
+export function calibratePoints(points: Point[], end: number): { points: Point[]; historyDays: number } {
+  const baseline = points.filter((p) => p.t <= end && p.t >= end - BASELINE_MS);
+  const historyDays = Math.min(7, new Set(baseline.map((p) => new Date(p.t).toISOString().slice(0, 10))).size);
+  const history = {
+    newPools: baseline.map((p) => p.newPools24h),
+    volume: baseline.map((p) => p.volume24hUsd),
+    fdv1m: baseline.map((p) => p.pct1mFdv),
+    token: baseline.flatMap((p) => (p.tokenChange7d == null ? [] : [p.tokenChange7d])),
+  };
+
+  return {
+    historyDays,
+    points: points.map((p) => {
+      const s: SubScores = {
+        newPools: blendSubScore(p.sNewPools, relativeScore(p.newPools24h, history.newPools), historyDays),
+        volume: blendSubScore(p.sVolume, relativeScore(p.volume24hUsd, history.volume), historyDays),
+        fdv1m: blendSubScore(p.sFdv1m, relativeScore(p.pct1mFdv, history.fdv1m), historyDays),
+        token: blendSubScore(
+          p.sToken,
+          p.tokenChange7d == null ? 50 : relativeScore(p.tokenChange7d, history.token),
+          historyDays,
+        ),
+      };
+      return { ...p, sNewPools: s.newPools, sVolume: s.volume, sFdv1m: s.fdv1m, sToken: s.token, score: overallScore(s) };
+    }),
+  };
 }
 
 /** Market battery: launchpad scores weighted by their 24h volume. */

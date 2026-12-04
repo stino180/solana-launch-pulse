@@ -1,6 +1,6 @@
 // Deterministic sample data shown until real snapshots exist.
 import { LAUNCHPADS } from "./launchpads";
-import { computeScores } from "./score";
+import { calibratePoints, computeScores } from "./score";
 import type { LaunchpadSeries, PricePoint, TopLaunch } from "./types";
 
 function rng(seed: number) {
@@ -28,7 +28,8 @@ export const nowSlot = () => Math.floor(Date.now() / STEP) * STEP;
 export function mockSeries(days: number, stepMinutes = 60): LaunchpadSeries[] {
   const end = nowSlot();
   const step = stepMinutes * 60 * 1000;
-  const n = Math.round((days * 24 * 60) / stepMinutes) + 1;
+  const baselineDays = Math.max(days, 7);
+  const n = Math.round((baselineDays * 24 * 60) / stepMinutes) + 1;
   return LAUNCHPADS.map((lp) => {
     const b = BASE[lp.id] ?? { pools: 100, vol: 1e6, pct: 0.1, price: null };
     const r = rng(hash(lp.id));
@@ -48,7 +49,12 @@ export function mockSeries(days: number, stepMinutes = 60): LaunchpadSeries[] {
         sNewPools: s.newPools, sVolume: s.volume, sFdv1m: s.fdv1m, sToken: s.token, score: s.score,
       };
     });
-    return { ...lp, points };
+    const calibrated = calibratePoints(points, end);
+    return {
+      ...lp,
+      historyDays: calibrated.historyDays,
+      points: calibrated.points.filter((p) => p.t >= end - days * 86_400_000),
+    };
   });
 }
 

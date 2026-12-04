@@ -14,7 +14,7 @@ export type Point = {
   score: number;
 };
 
-export type LaunchpadSeries = LaunchpadInfo & { points: Point[] };
+export type LaunchpadSeries = LaunchpadInfo & { points: Point[]; historyDays: number };
 
 export type PulseData = { isMock: boolean; updatedAt: number; launchpads: LaunchpadSeries[] };
 

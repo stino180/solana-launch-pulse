@@ -4,3 +4,10 @@
 - [x] Determine the `new_pools` page cap; distinct rows returned through page 1001, so no rename or tooltip is needed.
 - [ ] Automatic schedule delivery remains blocked outside the app code: the active job missed 17:00 and two test runs after recreation and authentication repair. Direct and authenticated endpoint runs succeeded, real rows exist, and the sample notice cleared. Restored `*/15 * * * *`.
 - [x] Run existing tests and verify the overview renders real data without console errors.
+
+# Relative health-score calibration
+
+- [x] Add pure relative scoring, history weighting and sub-score blending rules.
+- [x] Apply seven-day launchpad baselines to live and sample series.
+- [x] Show calibration progress on launchpad battery cards.
+- [x] Add the requested scoring tests and verify the updated UI.

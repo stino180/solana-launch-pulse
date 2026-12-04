@@ -43,6 +43,16 @@ export function Battery({ score, size = "md" }: { score: number; size?: "sm" | "
   );
 }
 
+export function CalibrationBadge({ days }: { days: number }) {
+  if (days >= 7) return null;
+  const progress = Math.max(0, Math.min(7, days));
+  return (
+    <span className="inline-flex rounded-full border border-border bg-muted/50 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+      Calibrating baseline: {progress}/7 days
+    </span>
+  );
+}
+
 export function BandLegend() {
   const bands: [Band, string][] = [["Dead", "0–19"], ["Cooling", "20–39"], ["Steady", "40–59"], ["Busy", "60–79"], ["Mania", "80–100"]];
   return (
