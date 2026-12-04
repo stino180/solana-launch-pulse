@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- All CoinGecko calls go through `src/lib/coingecko.server.ts` (`cgFetch`, the "cg-proxy"); the key is read from the `COINGECKO_API_KEY` secret and never reaches the browser. Why: the stack uses server functions, not Supabase Edge Functions.
+- Set secret `COINGECKO_PLAN=pro` to use the Pro API host/header; default is the Demo API. Why: CoinGecko Demo and Pro keys use different hosts.
+- The 15-minute snapshot is the `/api/public/snapshot` route, scheduled as the managed HTTP job `launchpad-snapshot` and guarded by `authenticateCronRequest`. Why: cron callers must be verified.
+- Scoring rules live in `src/lib/score.ts` (pure, tested in `src/test/score.test.ts`). Why: one source for battery bands and sub-scores.
+- Pages fall back to deterministic sample data (`src/lib/mock.ts`) when no snapshots or CoinGecko data exist, and show a sample-data notice. Why: the UI must work before the first snapshot.
+- Every chart and table renders `<Attribution />` ("Data by CoinGecko"). Why: CoinGecko attribution requirement.

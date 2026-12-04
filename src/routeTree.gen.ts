@@ -10,33 +10,74 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CompareRouteImport } from './routes/compare'
+import { Route as TopRouteImport } from './routes/top'
+import { Route as LpIdRouteImport } from './routes/lp.$id'
+import { Route as ApiPublicSnapshotRouteImport } from './routes/api/public/snapshot'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CompareRoute = CompareRouteImport.update({
+  id: '/compare',
+  path: '/compare',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TopRoute = TopRouteImport.update({
+  id: '/top',
+  path: '/top',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LpIdRoute = LpIdRouteImport.update({
+  id: '/lp/$id',
+  path: '/lp/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicSnapshotRoute = ApiPublicSnapshotRouteImport.update({
+  id: '/api/public/snapshot',
+  path: '/api/public/snapshot',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/compare': typeof CompareRoute
+  '/top': typeof TopRoute
+  '/lp/$id': typeof LpIdRoute
+  '/api/public/snapshot': typeof ApiPublicSnapshotRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/compare': typeof CompareRoute
+  '/top': typeof TopRoute
+  '/lp/$id': typeof LpIdRoute
+  '/api/public/snapshot': typeof ApiPublicSnapshotRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/compare': typeof CompareRoute
+  '/top': typeof TopRoute
+  '/lp/$id': typeof LpIdRoute
+  '/api/public/snapshot': typeof ApiPublicSnapshotRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/compare' | '/top' | '/lp/$id' | '/api/public/snapshot'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/compare' | '/top' | '/lp/$id' | '/api/public/snapshot'
+  id:
+    '__root__' | '/' | '/compare' | '/top' | '/lp/$id' | '/api/public/snapshot'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CompareRoute: typeof CompareRoute
+  TopRoute: typeof TopRoute
+  LpIdRoute: typeof LpIdRoute
+  ApiPublicSnapshotRoute: typeof ApiPublicSnapshotRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +89,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/compare': {
+      id: '/compare'
+      path: '/compare'
+      fullPath: '/compare'
+      preLoaderRoute: typeof CompareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/top': {
+      id: '/top'
+      path: '/top'
+      fullPath: '/top'
+      preLoaderRoute: typeof TopRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lp/$id': {
+      id: '/lp/$id'
+      path: '/lp/$id'
+      fullPath: '/lp/$id'
+      preLoaderRoute: typeof LpIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/snapshot': {
+      id: '/api/public/snapshot'
+      path: '/api/public/snapshot'
+      fullPath: '/api/public/snapshot'
+      preLoaderRoute: typeof ApiPublicSnapshotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CompareRoute: CompareRoute,
+  TopRoute: TopRoute,
+  LpIdRoute: LpIdRoute,
+  ApiPublicSnapshotRoute: ApiPublicSnapshotRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

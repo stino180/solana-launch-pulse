@@ -1,0 +1,78 @@
+// Deterministic sample data shown until real snapshots exist.
+import { LAUNCHPADS } from "./launchpads";
+import { computeScores } from "./score";
+import type { LaunchpadSeries, PricePoint, TopLaunch } from "./types";
+
+function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+const BASE: Record<string, { pools: number; vol: number; pct: number; price: number | null }> = {
+  pumpfun: { pools: 17000, vol: 220e6, pct: 0.9, price: 0.0042 },
+  letsbonk: { pools: 3800, vol: 55e6, pct: 0.55, price: 0.000021 },
+  "meteora-dbc": { pools: 2600, vol: 38e6, pct: 0.7, price: 0.48 },
+  moonshot: { pools: 140, vol: 1.6e6, pct: 0.2, price: null },
+};
+
+const STEP = 15 * 60 * 1000;
+export const nowSlot = () => Math.floor(Date.now() / STEP) * STEP;
+
+export function mockSeries(days: number, stepMinutes = 60): LaunchpadSeries[] {
+  const end = nowSlot();
+  const step = stepMinutes * 60 * 1000;
+  const n = Math.round((days * 24 * 60) / stepMinutes) + 1;
+  return LAUNCHPADS.map((lp) => {
+    const b = BASE[lp.id] ?? { pools: 100, vol: 1e6, pct: 0.1, price: null };
+    const r = rng(hash(lp.id));
+    const points = Array.from({ length: n }, (_, i) => {
+      const t = end - (n - 1 - i) * step;
+      const day = Math.sin(t / 8.64e7 * Math.PI * 2 + hash(lp.id));
+      const trend = Math.sin(t / 6e8 + hash(lp.id) % 7);
+      const k = 1 + 0.25 * day + 0.2 * trend + (r() - 0.5) * 0.15;
+      const newPools24h = Math.round(b.pools * k);
+      const volume24hUsd = b.vol * k * (1 + (r() - 0.5) * 0.2);
+      const pct1mFdv = Math.max(0, b.pct * (1 + 0.4 * trend + (r() - 0.5) * 0.3));
+      const tokenChange7d = b.price == null ? null : 18 * trend + (r() - 0.5) * 6;
+      const tokenPrice = b.price == null ? null : b.price * (1 + 0.15 * trend + (r() - 0.5) * 0.03);
+      const s = computeScores({ newPools24h, volume24hUsd, pct1mFdv, tokenChange7d });
+      return {
+        t, newPools24h, volume24hUsd, pct1mFdv, tokenChange7d, tokenPrice,
+        sNewPools: s.newPools, sVolume: s.volume, sFdv1m: s.fdv1m, sToken: s.token, score: s.score,
+      };
+    });
+    return { ...lp, points };
+  });
+}
+
+export function mockPrices(tokenCgId: string, days: number): PricePoint[] {
+  const s = mockSeries(days, days > 7 ? 240 : 60).find((l) => l.tokenCgId === tokenCgId);
+  return (s?.points ?? []).filter((p) => p.tokenPrice != null).map((p) => ({ t: p.t, price: p.tokenPrice! }));
+}
+
+const NAMES = ["Goblin Cat", "Based Toad", "SOLjak", "Pengu Bros", "Moon Hamster", "Zoomer Dog", "Gigachud", "Fren Frog", "Rizzard", "Chill Otter", "Toasty", "Wif Hat 2", "Bonkers", "Slurp", "Mewtwo Inu"];
+
+export function mockTopLaunches(): TopLaunch[] {
+  const r = rng(42);
+  const end = nowSlot();
+  return NAMES.map((name, i) => {
+    const lp = LAUNCHPADS[Math.floor(r() * 3)] ?? LAUNCHPADS[0]!;
+    const minutesTo1m = Math.round(4 + r() * 300);
+    return {
+      poolAddress: `mock${i}`,
+      launchpadId: lp.id,
+      name,
+      symbol: name.replace(/[^A-Za-z]/g, "").slice(0, 5).toUpperCase(),
+      createdAt: end - Math.round(r() * 20 * 3600e3),
+      fdvUsd: 1e6 + r() * 2.4e7,
+      minutesTo1m,
+    };
+  }).sort((a, b) => a.minutesTo1m - b.minutesTo1m);
+}
