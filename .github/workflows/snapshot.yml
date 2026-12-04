@@ -1,0 +1,25 @@
+name: Launchpad Pulse snapshot
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Trigger the published snapshot endpoint
+        env:
+          PULSE_CRON_SECRET: ${{ secrets.PULSE_CRON_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer ${PULSE_CRON_SECRET}" \
+            --header "Content-Type: application/json" \
+            --data '{}' \
+            --max-time 300 \
+            https://project--81092bd7-d4c1-4f10-a41a-74853de5cb1f.lovable.app/api/public/snapshot

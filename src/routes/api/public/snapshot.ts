@@ -7,7 +7,17 @@ export const Route = createFileRoute("/api/public/snapshot")({
     handlers: {
       POST: async ({ request }) => {
         const authFailure = await authenticateCronRequest(request);
-        if (authFailure) return authFailure;
+        if (authFailure) {
+          const externalSecret = process.env["EXTERNAL_CRON_SECRET"];
+          const match = /^Bearer ([^\s,]+)$/.exec(request.headers.get("authorization") ?? "");
+          const token = match?.[1];
+          if (!externalSecret || !token) return authFailure;
+
+          // Hash both values to fixed-length digests before the timing-safe comparison.
+          const { createHash, timingSafeEqual } = await import("node:crypto");
+          const digest = (value: string) => createHash("sha256").update(value, "utf8").digest();
+          if (!timingSafeEqual(digest(token), digest(externalSecret))) return authFailure;
+        }
         try {
           return Response.json({ ok: true, ...(await runSnapshot()) });
         } catch (e) {

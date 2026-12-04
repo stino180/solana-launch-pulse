@@ -3,6 +3,7 @@ import { cgFetch, type CgPool } from "./coingecko.server";
 import { LAUNCHPADS } from "./launchpads";
 import { computeScores } from "./score";
 import { fetchRevenue } from "./defillama.server";
+import { SNAPSHOT_SLOT_MS, snapshotSlotStart } from "./snapshot-slot";
 
 const num = (v: string | null | undefined) => (v ? Number(v) || 0 : 0);
 const DAY = 86_400_000;
@@ -10,6 +11,23 @@ const DAY = 86_400_000;
 export async function runSnapshot() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const now = Date.now();
+  const slot = snapshotSlotStart(now);
+  const slotStart = new Date(slot).toISOString();
+  const slotEnd = new Date(slot + SNAPSHOT_SLOT_MS).toISOString();
+
+  // Skip launchpads already captured in this slot. The unique index below also
+  // protects against two triggers racing past this check at the same time.
+  const { data: existingSnapshots, error: existingError } = await supabaseAdmin
+    .from("snapshots")
+    .select("launchpad_id")
+    .gte("captured_at", slotStart)
+    .lt("captured_at", slotEnd);
+  if (existingError) throw new Error(existingError.message);
+  const captured = new Set((existingSnapshots ?? []).map((row) => row.launchpad_id));
+  const pendingLaunchpads = LAUNCHPADS.filter((lp) => !captured.has(lp.id));
+  if (pendingLaunchpads.length === 0) {
+    return { inserted: 0, topLaunches: 0, skipped: true, slot: slotStart };
+  }
 
   // Network-wide newest pools (shared by all launchpads), used to estimate the 24h launch rate.
   const newPools: CgPool[] = [];
@@ -17,7 +35,7 @@ export async function runSnapshot() {
     const r = await cgFetch<{ data: CgPool[] }>(`/onchain/networks/solana/new_pools?page=${page}`);
     newPools.push(...r.data);
   }
-  const tokenIds = LAUNCHPADS.map((l) => l.tokenCgId).filter((x): x is string => !!x);
+  const tokenIds = pendingLaunchpads.map((l) => l.tokenCgId).filter((x): x is string => !!x);
   const markets = tokenIds.length
     ? await cgFetch<{ id: string; current_price: number; price_change_percentage_7d_in_currency: number | null }[]>(
         `/coins/markets?vs_currency=usd&ids=${tokenIds.join(",")}&price_change_percentage=7d`,
@@ -26,7 +44,7 @@ export async function runSnapshot() {
 
   const rows = [];
   const tops = [];
-  for (const lp of LAUNCHPADS) {
+  for (const lp of pendingLaunchpads) {
     // Estimate launches/24h from the newest-pools window for this DEX.
     const mine = newPools.filter((p) => p.relationships?.dex?.data?.id === lp.dexId);
     const times = mine.map((p) => Date.parse(p.attributes.pool_created_at ?? "")).filter((t) => t > 0);
@@ -66,6 +84,7 @@ export async function runSnapshot() {
     const s = computeScores({ newPools24h, volume24hUsd, pct1mFdv, tokenChange7d, revenue24hUsd: revenue.total24h });
     rows.push({
       launchpad_id: lp.id,
+      captured_at: slotStart,
       new_pools_24h: newPools24h,
       volume_24h_usd: volume24hUsd,
       pct_1m_fdv: pct1mFdv,
@@ -95,7 +114,9 @@ export async function runSnapshot() {
     }
   }
 
-  const { error } = await supabaseAdmin.from("snapshots").insert(rows);
+  const { error } = await supabaseAdmin
+    .from("snapshots")
+    .upsert(rows, { onConflict: "launchpad_id,captured_at", ignoreDuplicates: true });
   if (error) throw new Error(error.message);
   if (tops.length) {
     // Keep the earliest sighting: only insert pools not seen before.
@@ -105,7 +126,12 @@ export async function runSnapshot() {
       .in("pool_address", tops.map((t) => t.pool_address));
     const seen = new Set((existing ?? []).map((e) => e.pool_address));
     const fresh = tops.filter((t) => !seen.has(t.pool_address));
-    if (fresh.length) await supabaseAdmin.from("top_launches").insert(fresh);
+    if (fresh.length) {
+      const { error: topError } = await supabaseAdmin
+        .from("top_launches")
+        .upsert(fresh, { onConflict: "pool_address", ignoreDuplicates: true });
+      if (topError) throw new Error(topError.message);
+    }
   }
-  return { inserted: rows.length, topLaunches: tops.length };
+  return { inserted: rows.length, topLaunches: tops.length, skipped: false, slot: slotStart };
 }

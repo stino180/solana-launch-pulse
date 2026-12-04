@@ -15,6 +15,13 @@
       "when": 1796414802033,
       "tag": "0001_add_protocol_revenue",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796416835481,
+      "tag": "0002_prevent_duplicate_snapshot_slots",
+      "breakpoints": true
     }
   ]
 }
