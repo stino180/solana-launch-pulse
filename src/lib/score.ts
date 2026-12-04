@@ -49,10 +49,13 @@ export const scoreFdv1m = (pct: number) => clamp((pct / 2) * 100);
 export const scoreToken = (change: number | null) =>
   change == null ? 50 : clamp(((change + 30) / 60) * 100);
 
-export type SubScores = { newPools: number; volume: number; fdv1m: number; token: number };
+/** 24h protocol revenue in USD: $1k → 0, $1M → 100 (log); no DefiLlama data → 50. */
+export const scoreRevenue = (usd: number | null) => (usd == null ? 50 : logScale(usd, 1_000, 1_000_000));
+
+export type SubScores = { newPools: number; volume: number; fdv1m: number; token: number; revenue: number };
 
 export function overallScore(s: SubScores): number {
-  return clamp(0.35 * s.newPools + 0.35 * s.volume + 0.2 * s.fdv1m + 0.1 * s.token);
+  return clamp(0.3 * s.newPools + 0.3 * s.volume + 0.2 * s.fdv1m + 0.1 * s.token + 0.1 * s.revenue);
 }
 
 export function computeScores(m: {
@@ -60,12 +63,14 @@ export function computeScores(m: {
   volume24hUsd: number;
   pct1mFdv: number;
   tokenChange7d: number | null;
+  revenue24hUsd: number | null;
 }): SubScores & { score: number } {
   const s: SubScores = {
     newPools: scoreNewPools(m.newPools24h),
     volume: scoreVolume(m.volume24hUsd),
     fdv1m: scoreFdv1m(m.pct1mFdv),
     token: scoreToken(m.tokenChange7d),
+    revenue: scoreRevenue(m.revenue24hUsd),
   };
   return { ...s, score: overallScore(s) };
 }
@@ -81,6 +86,7 @@ export function calibratePoints(points: Point[], end: number): { points: Point[]
     volume: baseline.map((p) => p.volume24hUsd),
     fdv1m: baseline.map((p) => p.pct1mFdv),
     token: baseline.flatMap((p) => (p.tokenChange7d == null ? [] : [p.tokenChange7d])),
+    revenue: baseline.flatMap((p) => (p.revenue24hUsd == null ? [] : [p.revenue24hUsd])),
   };
 
   return {
@@ -95,8 +101,16 @@ export function calibratePoints(points: Point[], end: number): { points: Point[]
           p.tokenChange7d == null ? 50 : relativeScore(p.tokenChange7d, history.token),
           historyDays,
         ),
+        revenue: blendSubScore(
+          p.sRevenue,
+          p.revenue24hUsd == null ? 50 : relativeScore(p.revenue24hUsd, history.revenue),
+          historyDays,
+        ),
       };
-      return { ...p, sNewPools: s.newPools, sVolume: s.volume, sFdv1m: s.fdv1m, sToken: s.token, score: overallScore(s) };
+      return {
+        ...p, sNewPools: s.newPools, sVolume: s.volume, sFdv1m: s.fdv1m, sToken: s.token, sRevenue: s.revenue,
+        score: overallScore(s),
+      };
     }),
   };
 }

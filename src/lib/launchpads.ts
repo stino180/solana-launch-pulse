@@ -4,14 +4,16 @@ export type LaunchpadInfo = {
   dexId: string;
   tokenCgId: string | null;
   tokenSymbol: string | null;
+  /** DefiLlama fees/revenue slug; null → neutral revenue sub-score. */
+  llamaSlug: string | null;
 };
 
 // Mirrors the rows seeded in the launchpads table.
 export const LAUNCHPADS: LaunchpadInfo[] = [
-  { id: "pumpfun", name: "Pump.fun", dexId: "pump-fun", tokenCgId: "pump-fun", tokenSymbol: "PUMP" },
-  { id: "letsbonk", name: "LetsBonk", dexId: "raydium-launchlab", tokenCgId: "bonk", tokenSymbol: "BONK" },
-  { id: "meteora-dbc", name: "Meteora DBC", dexId: "meteora-dbc", tokenCgId: "meteora", tokenSymbol: "MET" },
-  { id: "moonshot", name: "Moonshot", dexId: "moonshot", tokenCgId: null, tokenSymbol: null },
+  { id: "pumpfun", name: "Pump.fun", dexId: "pump-fun", tokenCgId: "pump-fun", tokenSymbol: "PUMP", llamaSlug: "pump.fun" },
+  { id: "letsbonk", name: "LetsBonk", dexId: "raydium-launchlab", tokenCgId: "bonk", tokenSymbol: "BONK", llamaSlug: "letsbonk.fun" },
+  { id: "meteora-dbc", name: "Meteora DBC", dexId: "meteora-dbc", tokenCgId: "meteora", tokenSymbol: "MET", llamaSlug: "meteora-dynamic-bonding-curve" },
+  { id: "moonshot", name: "Moonshot", dexId: "moonshot", tokenCgId: null, tokenSymbol: null, llamaSlug: "moonshot-create" },
 ];
 
 export const PERIODS = ["24h", "7d", "30d"] as const;

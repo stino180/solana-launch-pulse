@@ -2,6 +2,7 @@
 import { cgFetch, type CgPool } from "./coingecko.server";
 import { LAUNCHPADS } from "./launchpads";
 import { computeScores } from "./score";
+import { fetchRevenue } from "./defillama.server";
 
 const num = (v: string | null | undefined) => (v ? Number(v) || 0 : 0);
 const DAY = 86_400_000;
@@ -54,7 +55,15 @@ export async function runSnapshot() {
 
     const m = lp.tokenCgId ? markets.find((x) => x.id === lp.tokenCgId) : undefined;
     const tokenChange7d = m?.price_change_percentage_7d_in_currency ?? null;
-    const s = computeScores({ newPools24h, volume24hUsd, pct1mFdv, tokenChange7d });
+    let revenue: { total24h: number | null; total30d: number | null } = { total24h: null, total30d: null };
+    if (lp.llamaSlug) {
+      try {
+        revenue = await fetchRevenue(lp.llamaSlug);
+      } catch (e) {
+        console.error(`DefiLlama revenue failed for ${lp.id}`, e);
+      }
+    }
+    const s = computeScores({ newPools24h, volume24hUsd, pct1mFdv, tokenChange7d, revenue24hUsd: revenue.total24h });
     rows.push({
       launchpad_id: lp.id,
       new_pools_24h: newPools24h,
@@ -66,6 +75,9 @@ export async function runSnapshot() {
       score_volume: s.volume,
       score_1m_fdv: s.fdv1m,
       score_token: s.token,
+      revenue_24h_usd: revenue.total24h,
+      revenue_30d_usd: revenue.total30d,
+      score_revenue: s.revenue,
       score: s.score,
     });
     for (const p of hit) {

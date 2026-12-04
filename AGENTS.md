@@ -36,3 +36,4 @@ use the editor.
 - Scoring rules live in `src/lib/score.ts` (pure, tested in `src/test/score.test.ts`). Why: one source for battery bands and sub-scores.
 - Pages fall back to deterministic sample data (`src/lib/mock.ts`) when no snapshots or CoinGecko data exist, and show a sample-data notice. Why: the UI must work before the first snapshot.
 - Every chart and table renders `<Attribution />` ("Data by CoinGecko"). Why: CoinGecko attribution requirement.
+- Protocol revenue is the only non-CoinGecko data: fetched from DefiLlama's free API in `src/lib/defillama.server.ts`, slugs in `launchpads.defillama_slug` mirrored as `llamaSlug` in `src/lib/launchpads.ts`. Why: CoinGecko has no launchpad revenue.

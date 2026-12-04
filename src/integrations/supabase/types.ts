@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       launchpads: {
         Row: {
+          defillama_slug: string | null
           dex_id: string
           id: string
           name: string
@@ -25,6 +26,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          defillama_slug?: string | null
           dex_id: string
           id: string
           name: string
@@ -33,6 +35,7 @@ export type Database = {
           token_symbol?: string | null
         }
         Update: {
+          defillama_slug?: string | null
           dex_id?: string
           id?: string
           name?: string
@@ -49,9 +52,12 @@ export type Database = {
           launchpad_id: string
           new_pools_24h: number
           pct_1m_fdv: number
+          revenue_24h_usd: number | null
+          revenue_30d_usd: number | null
           score: number
           score_1m_fdv: number
           score_new_pools: number
+          score_revenue: number
           score_token: number
           score_volume: number
           token_change_7d: number | null
@@ -65,9 +71,12 @@ export type Database = {
           launchpad_id: string
           new_pools_24h?: number
           pct_1m_fdv?: number
+          revenue_24h_usd?: number | null
+          revenue_30d_usd?: number | null
           score?: number
           score_1m_fdv?: number
           score_new_pools?: number
+          score_revenue?: number
           score_token?: number
           score_volume?: number
           token_change_7d?: number | null
@@ -80,9 +89,12 @@ export type Database = {
           launchpad_id?: string
           new_pools_24h?: number
           pct_1m_fdv?: number
+          revenue_24h_usd?: number | null
+          revenue_30d_usd?: number | null
           score?: number
           score_1m_fdv?: number
           score_new_pools?: number
+          score_revenue?: number
           score_token?: number
           score_volume?: number
           token_change_7d?: number | null

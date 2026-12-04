@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { pricesQuery, pulseQuery } from "@/lib/queries";
+import { pricesQuery, pulseQuery, revenueQuery } from "@/lib/queries";
 import { LAUNCHPADS } from "@/lib/launchpads";
 import { int, pct, usd } from "@/lib/format";
 import type { Point } from "@/lib/types";
@@ -16,6 +16,7 @@ export const Route = createFileRoute("/lp/$id")({
     if (!lp) throw notFound();
     await Promise.all([
       context.queryClient.ensureQueryData(pulseQuery("7d")),
+      context.queryClient.ensureQueryData(revenueQuery(lp.id)),
       lp.tokenCgId ? context.queryClient.ensureQueryData(pricesQuery(lp.tokenCgId, 7)) : null,
     ]);
     return { name: lp.name };
@@ -97,9 +98,52 @@ function Detail() {
         <Attribution />
       </div>
 
+      <RevenueCard id={lp.id} subScore={p?.sRevenue ?? 50} />
+
       {lp.tokenCgId ? <PriceChart tokenCgId={lp.tokenCgId} symbol={lp.tokenSymbol ?? ""} /> : (
         <Card className="p-5 text-sm text-muted-foreground">{lp.name} has no launchpad token, so its token sub-score sits at a neutral 50.</Card>
       )}
+    </div>
+  );
+}
+
+function RevenueCard({ id, subScore }: { id: string; subScore: number }) {
+  const { data } = useSuspenseQuery(revenueQuery(id));
+  return (
+    <div>
+      <Card className="p-5">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+          <h2 className="min-w-0 truncate text-sm text-muted-foreground">
+            Protocol revenue {data.isMock && <span className="text-band-steady">(sample)</span>}
+          </h2>
+          <div className="text-right">
+            <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Sub-score</div>
+            <div className="font-mono text-xl font-bold">{subScore}</div>
+          </div>
+        </div>
+        {data.hasSource ? (
+          <>
+            <div className="mt-1 grid grid-cols-2 gap-4">
+              <div>
+                <div className="text-[11px] text-muted-foreground">Last 24h</div>
+                <div className="font-mono text-2xl font-bold tabular-nums">{data.total24h == null ? "—" : usd(data.total24h)}</div>
+              </div>
+              <div>
+                <div className="text-[11px] text-muted-foreground">Last 30d</div>
+                <div className="font-mono text-2xl font-bold tabular-nums">{data.total30d == null ? "—" : usd(data.total30d)}</div>
+              </div>
+            </div>
+            <div className="mt-3"><Sparkline data={data.daily.map((d) => d.usd)} color="var(--chart-5)" /></div>
+            <div className="text-[11px] text-muted-foreground">Daily revenue, last 30 days</div>
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">No revenue data for this launchpad, so its revenue sub-score sits at a neutral 50.</p>
+        )}
+      </Card>
+      <p className="mt-2 text-right text-[11px] text-muted-foreground">
+        Revenue data:{" "}
+        <a href="https://defillama.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">DefiLlama</a>
+      </p>
     </div>
   );
 }

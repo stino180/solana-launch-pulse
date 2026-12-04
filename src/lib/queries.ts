@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getPulse, getTokenPrices, getTopLaunches } from "./pulse.functions";
+import { getPulse, getRevenue, getTokenPrices, getTopLaunches } from "./pulse.functions";
 import type { Period } from "./launchpads";
 
 export const pulseQuery = (period: Period) =>
@@ -10,5 +10,7 @@ export const pricesQuery = (tokenCgId: string, days: number) =>
     queryFn: () => getTokenPrices({ data: { tokenCgId, days } }),
     staleTime: 5 * 60_000,
   });
+export const revenueQuery = (id: string) =>
+  queryOptions({ queryKey: ["revenue", id], queryFn: () => getRevenue({ data: { id } }), staleTime: 10 * 60_000 });
 export const topQuery = () =>
   queryOptions({ queryKey: ["top"], queryFn: () => getTopLaunches(), staleTime: 60_000 });

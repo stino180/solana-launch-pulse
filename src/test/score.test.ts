@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandFor, blendSubScore, marketScore, relativeScore, relativeWeight } from "@/lib/score";
+import { bandFor, blendSubScore, marketScore, overallScore, relativeScore, relativeWeight, scoreRevenue } from "@/lib/score";
 
 describe("relative baseline scoring", () => {
   it("returns 50 for flat history", () => {
@@ -35,5 +35,16 @@ describe("battery bands", () => {
   });
   it("weights the market battery by volume", () => {
     expect(marketScore([{ score: 90, volume: 3 }, { score: 10, volume: 1 }])).toBe(70);
+  });
+});
+
+describe("protocol revenue metric", () => {
+  it("uses the new weights", () => {
+    expect(overallScore({ newPools: 100, volume: 0, fdv1m: 0, token: 0, revenue: 0 })).toBe(30);
+    expect(overallScore({ newPools: 0, volume: 0, fdv1m: 0, token: 0, revenue: 100 })).toBe(10);
+    expect(overallScore({ newPools: 100, volume: 100, fdv1m: 100, token: 100, revenue: 100 })).toBe(100);
+  });
+  it("is neutral 50 when a launchpad has no revenue data", () => {
+    expect(scoreRevenue(null)).toBe(50);
   });
 });

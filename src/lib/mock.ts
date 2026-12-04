@@ -1,7 +1,7 @@
 // Deterministic sample data shown until real snapshots exist.
 import { LAUNCHPADS } from "./launchpads";
 import { calibratePoints, computeScores } from "./score";
-import type { LaunchpadSeries, PricePoint, TopLaunch } from "./types";
+import type { LaunchpadSeries, PricePoint, RevenueData, TopLaunch } from "./types";
 
 function rng(seed: number) {
   let a = seed >>> 0;
@@ -15,11 +15,11 @@ function rng(seed: number) {
 }
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-const BASE: Record<string, { pools: number; vol: number; pct: number; price: number | null }> = {
-  pumpfun: { pools: 17000, vol: 220e6, pct: 0.9, price: 0.0042 },
-  letsbonk: { pools: 3800, vol: 55e6, pct: 0.55, price: 0.000021 },
-  "meteora-dbc": { pools: 2600, vol: 38e6, pct: 0.7, price: 0.48 },
-  moonshot: { pools: 140, vol: 1.6e6, pct: 0.2, price: null },
+const BASE: Record<string, { pools: number; vol: number; pct: number; price: number | null; rev: number }> = {
+  pumpfun: { pools: 17000, vol: 220e6, pct: 0.9, price: 0.0042, rev: 850_000 },
+  letsbonk: { pools: 3800, vol: 55e6, pct: 0.55, price: 0.000021, rev: 32_000 },
+  "meteora-dbc": { pools: 2600, vol: 38e6, pct: 0.7, price: 0.48, rev: 8_000 },
+  moonshot: { pools: 140, vol: 1.6e6, pct: 0.2, price: null, rev: 40 },
 };
 
 const STEP = 15 * 60 * 1000;
@@ -31,7 +31,7 @@ export function mockSeries(days: number, stepMinutes = 60): LaunchpadSeries[] {
   const baselineDays = Math.max(days, 7);
   const n = Math.round((baselineDays * 24 * 60) / stepMinutes) + 1;
   return LAUNCHPADS.map((lp) => {
-    const b = BASE[lp.id] ?? { pools: 100, vol: 1e6, pct: 0.1, price: null };
+    const b = BASE[lp.id] ?? { pools: 100, vol: 1e6, pct: 0.1, price: null, rev: 1000 };
     const r = rng(hash(lp.id));
     const points = Array.from({ length: n }, (_, i) => {
       const t = end - (n - 1 - i) * step;
@@ -43,10 +43,12 @@ export function mockSeries(days: number, stepMinutes = 60): LaunchpadSeries[] {
       const pct1mFdv = Math.max(0, b.pct * (1 + 0.4 * trend + (r() - 0.5) * 0.3));
       const tokenChange7d = b.price == null ? null : 18 * trend + (r() - 0.5) * 6;
       const tokenPrice = b.price == null ? null : b.price * (1 + 0.15 * trend + (r() - 0.5) * 0.03);
-      const s = computeScores({ newPools24h, volume24hUsd, pct1mFdv, tokenChange7d });
+      const revenue24hUsd = b.rev * k;
+      const revenue30dUsd = b.rev * 30 * (1 + 0.2 * trend);
+      const s = computeScores({ newPools24h, volume24hUsd, pct1mFdv, tokenChange7d, revenue24hUsd });
       return {
-        t, newPools24h, volume24hUsd, pct1mFdv, tokenChange7d, tokenPrice,
-        sNewPools: s.newPools, sVolume: s.volume, sFdv1m: s.fdv1m, sToken: s.token, score: s.score,
+        t, newPools24h, volume24hUsd, pct1mFdv, tokenChange7d, tokenPrice, revenue24hUsd, revenue30dUsd,
+        sNewPools: s.newPools, sVolume: s.volume, sFdv1m: s.fdv1m, sToken: s.token, sRevenue: s.revenue, score: s.score,
       };
     });
     const calibrated = calibratePoints(points, end);
@@ -56,6 +58,15 @@ export function mockSeries(days: number, stepMinutes = 60): LaunchpadSeries[] {
       points: calibrated.points.filter((p) => p.t >= end - days * 86_400_000),
     };
   });
+}
+
+export function mockRevenue(id: string): RevenueData {
+  const b = BASE[id];
+  if (!b) return { isMock: true, hasSource: false, total24h: null, total30d: null, daily: [] };
+  const r = rng(hash(id) + 9);
+  const end = nowSlot();
+  const daily = Array.from({ length: 30 }, (_, i) => ({ t: end - (29 - i) * 86_400_000, usd: b.rev * (0.7 + r() * 0.6) }));
+  return { isMock: true, hasSource: true, total24h: daily[29]!.usd, total30d: daily.reduce((a, d) => a + d.usd, 0), daily };
 }
 
 export function mockPrices(tokenCgId: string, days: number): PricePoint[] {

@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { LAUNCHPADS, PERIODS, periodDays } from "./launchpads";
-import type { PulseData, Point, PricePoint, TopLaunch } from "./types";
-import { mockPrices, mockSeries, mockTopLaunches } from "./mock";
+import type { PulseData, Point, PricePoint, RevenueData, TopLaunch } from "./types";
+import { mockPrices, mockRevenue, mockSeries, mockTopLaunches } from "./mock";
+import { fetchRevenue } from "./defillama.server";
 import { publicDb } from "./db.server";
 import { cgFetch } from "./coingecko.server";
 import { calibratePoints } from "./score";
@@ -50,10 +51,13 @@ export const getPulse = createServerFn({ method: "GET" })
             pct1mFdv: n(r["pct_1m_fdv"]),
             tokenChange7d: r["token_change_7d"] == null ? null : n(r["token_change_7d"]),
             tokenPrice: r["token_price_usd"] == null ? null : n(r["token_price_usd"]),
+            revenue24hUsd: r["revenue_24h_usd"] == null ? null : n(r["revenue_24h_usd"]),
+            revenue30dUsd: r["revenue_30d_usd"] == null ? null : n(r["revenue_30d_usd"]),
             sNewPools: n(r["score_new_pools"]),
             sVolume: n(r["score_volume"]),
             sFdv1m: n(r["score_1m_fdv"]),
             sToken: n(r["score_token"]),
+            sRevenue: r["score_revenue"] == null ? 50 : n(r["score_revenue"]),
             score: n(r["score"]),
           }));
         const calibrated = calibratePoints(rawPoints, measuredAt);
@@ -75,6 +79,19 @@ export const getTokenPrices = createServerFn({ method: "GET" })
       return { isMock: false, prices: r.prices.map(([t, price]) => ({ t, price })) };
     } catch {
       return { isMock: true, prices: mockPrices(data.tokenCgId, data.days) };
+    }
+  });
+
+export const getRevenue = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ id: z.string().max(40) }).parse(d))
+  .handler(async ({ data }): Promise<RevenueData> => {
+    const lp = LAUNCHPADS.find((l) => l.id === data.id);
+    if (!lp?.llamaSlug) return { isMock: false, hasSource: false, total24h: null, total30d: null, daily: [] };
+    try {
+      const r = await fetchRevenue(lp.llamaSlug);
+      return { isMock: false, hasSource: true, ...r };
+    } catch {
+      return mockRevenue(lp.id);
     }
   });
 
