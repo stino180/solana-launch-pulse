@@ -14,6 +14,67 @@ export type Database = {
   }
   public: {
     Tables: {
+      alerts: {
+        Row: {
+          created_at: string
+          direction: string
+          id: string
+          launchpad_id: string
+          read_at: string | null
+          score: number
+          wallet: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          direction: string
+          id?: string
+          launchpad_id: string
+          read_at?: string | null
+          score: number
+          wallet: string
+        }
+        Update: {
+          created_at?: string
+          direction?: string
+          id?: string
+          launchpad_id?: string
+          read_at?: string | null
+          score?: number
+          wallet?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alerts_launchpad_id_fkey"
+            columns: ["launchpad_id"]
+            isOneToOne: false
+            referencedRelation: "launchpads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      auth_nonces: {
+        Row: {
+          created_at: string
+          expires_at: string
+          nonce: string
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          nonce: string
+          used_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          nonce?: string
+          used_at?: string | null
+        }
+        Relationships: []
+      }
       launchpads: {
         Row: {
           defillama_slug: string | null
@@ -149,6 +210,42 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "top_launches_launchpad_id_fkey"
+            columns: ["launchpad_id"]
+            isOneToOne: false
+            referencedRelation: "launchpads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      watchlists: {
+        Row: {
+          alert_above: number | null
+          alert_below: number | null
+          created_at: string
+          id: string
+          launchpad_id: string
+          wallet: string
+        }
+        ComputedFields: never
+        Insert: {
+          alert_above?: number | null
+          alert_below?: number | null
+          created_at?: string
+          id?: string
+          launchpad_id: string
+          wallet: string
+        }
+        Update: {
+          alert_above?: number | null
+          alert_below?: number | null
+          created_at?: string
+          id?: string
+          launchpad_id?: string
+          wallet?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "watchlists_launchpad_id_fkey"
             columns: ["launchpad_id"]
             isOneToOne: false
             referencedRelation: "launchpads"

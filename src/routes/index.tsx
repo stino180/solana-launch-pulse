@@ -7,6 +7,7 @@ import { int, pct, usd } from "@/lib/format";
 import { Battery, BandLegend, CalibrationBadge } from "@/components/pulse/Battery";
 import { Attribution, MockNotice } from "@/components/pulse/Attribution";
 import { Card } from "@/components/ui/card";
+import { StarButton, useWatchlist } from "@/components/pulse/StarButton";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -29,6 +30,9 @@ function Overview() {
   const { data } = useSuspenseQuery(pulseQuery("7d"));
   const latest = data.launchpads.map((lp) => ({ lp, p: lp.points[lp.points.length - 1] }));
   const market = marketScore(latest.map(({ p }) => ({ score: p?.score ?? 0, volume: p?.volume24hUsd ?? 0 })));
+  const { items: watch } = useWatchlist();
+  const starred = new Set(watch.map((w) => w.launchpadId));
+  const ordered = [...latest].sort((a, b) => Number(starred.has(b.lp.id)) - Number(starred.has(a.lp.id)));
   const leader = [...latest].sort((a, b) => (b.p?.score ?? 0) - (a.p?.score ?? 0))[0];
 
   return (
@@ -51,11 +55,14 @@ function Overview() {
 
       <div>
         <div className="grid gap-4 sm:grid-cols-2">
-          {latest.map(({ lp, p }) => (
+          {ordered.map(({ lp, p }) => (
             <Link key={lp.id} to="/lp/$id" params={{ id: lp.id }} className="group">
               <Card className="h-full p-5 transition-colors group-hover:border-primary/60">
                 <div className="mb-3 flex items-center justify-between gap-2">
-                  <h2 className="truncate text-lg font-semibold">{lp.name}</h2>
+                  <div className="flex min-w-0 items-center gap-1">
+                    <StarButton launchpadId={lp.id} name={lp.name} />
+                    <h2 className="truncate text-lg font-semibold">{lp.name}</h2>
+                  </div>
                   <span className="shrink-0 text-xs text-muted-foreground group-hover:text-primary">Details →</span>
                 </div>
                 <Battery score={p?.score ?? 0} size="md" />

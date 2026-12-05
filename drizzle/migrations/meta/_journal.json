@@ -22,6 +22,13 @@
       "when": 1796416835481,
       "tag": "0002_prevent_duplicate_snapshot_slots",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796488354317,
+      "tag": "0003_wallet_watchlists_alerts",
+      "breakpoints": true
     }
   ]
 }

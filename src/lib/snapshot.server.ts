@@ -4,6 +4,7 @@ import { LAUNCHPADS } from "./launchpads";
 import { computeScores } from "./score";
 import { fetchRevenue } from "./defillama.server";
 import { SNAPSHOT_SLOT_MS, snapshotSlotStart } from "./snapshot-slot";
+import { thresholdCrossings } from "./alerts";
 
 const num = (v: string | null | undefined) => (v ? Number(v) || 0 : 0);
 const DAY = 86_400_000;
@@ -129,10 +130,17 @@ export async function runSnapshot() {
     }
   }
 
-  const { error } = await supabaseAdmin
+  const { data: written, error } = await supabaseAdmin
     .from("snapshots")
-    .upsert(rows, { onConflict: "launchpad_id,captured_at", ignoreDuplicates: true });
+    .upsert(rows, { onConflict: "launchpad_id,captured_at", ignoreDuplicates: true })
+    .select("launchpad_id, score");
   if (error) throw new Error(error.message);
+  let alerts = 0;
+  try {
+    alerts = await recordAlerts(supabaseAdmin, written ?? [], slotStart);
+  } catch (e) {
+    console.error("alert recording failed", e);
+  }
   if (tops.length) {
     // Keep the earliest sighting: only insert pools not seen before.
     const { data: existing } = await supabaseAdmin
@@ -151,5 +159,49 @@ export async function runSnapshot() {
       if (topError) throw new Error(topError.message);
     }
   }
-  return { inserted: rows.length, topLaunches: tops.length, skipped: false, slot: slotStart };
+  return { inserted: rows.length, topLaunches: tops.length, alerts, skipped: false, slot: slotStart };
+}
+
+type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
+
+// Compare each newly written score with that launchpad's previous snapshot and
+// record an alert for every watcher whose threshold was crossed.
+async function recordAlerts(db: Admin, written: { launchpad_id: string; score: number }[], slotStart: string) {
+  if (!written.length) return 0;
+  const ids = written.map((w) => w.launchpad_id);
+  const { data: watches, error: wErr } = await db
+    .from("watchlists")
+    .select("wallet, launchpad_id, alert_above, alert_below")
+    .in("launchpad_id", ids)
+    .or("alert_above.not.is.null,alert_below.not.is.null");
+  if (wErr) throw new Error(wErr.message);
+  if (!watches?.length) return 0;
+  const prev = new Map<string, number>();
+  for (const id of ids) {
+    const { data } = await db
+      .from("snapshots")
+      .select("score")
+      .eq("launchpad_id", id)
+      .lt("captured_at", slotStart)
+      .order("captured_at", { ascending: false })
+      .limit(1);
+    const row = data?.[0];
+    if (row) prev.set(id, row.score);
+  }
+  const next = new Map(written.map((w) => [w.launchpad_id, w.score]));
+  const inserts = watches.flatMap((w) => {
+    const score = next.get(w.launchpad_id);
+    if (score == null) return [];
+    return thresholdCrossings(prev.get(w.launchpad_id), score, w.alert_above, w.alert_below).map((direction) => ({
+      wallet: w.wallet,
+      launchpad_id: w.launchpad_id,
+      direction,
+      score,
+    }));
+  });
+  if (inserts.length) {
+    const { error } = await db.from("alerts").insert(inserts);
+    if (error) throw new Error(error.message);
+  }
+  return inserts.length;
 }

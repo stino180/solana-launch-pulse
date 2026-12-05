@@ -9,6 +9,8 @@ import { Battery, CalibrationBadge } from "@/components/pulse/Battery";
 import { Sparkline } from "@/components/pulse/Sparkline";
 import { Attribution, MockNotice } from "@/components/pulse/Attribution";
 import { Card } from "@/components/ui/card";
+import { AlertSettings } from "@/components/pulse/AlertSettings";
+import { StarButton } from "@/components/pulse/StarButton";
 
 export const Route = createFileRoute("/lp/$id")({
   loader: async ({ context, params }) => {
@@ -69,12 +71,16 @@ function Detail() {
       <MockNotice show={data.isMock} />
       <div>
         <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">← Overview</Link>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight">{lp.name}</h1>
+        <div className="mt-2 flex items-center gap-2">
+          <h1 className="text-3xl font-bold tracking-tight">{lp.name}</h1>
+          <StarButton launchpadId={lp.id} name={lp.name} />
+        </div>
       </div>
       <Card className="p-5 sm:p-6">
         <Battery score={p?.score ?? 0} size="lg" />
         <div className="mt-4"><CalibrationBadge days={series?.historyDays ?? 0} /></div>
       </Card>
+      <AlertSettings launchpadId={lp.id} />
 
       <div>
         <div className="grid gap-4 sm:grid-cols-2">

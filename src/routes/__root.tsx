@@ -6,9 +6,14 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  ClientOnly,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { Toaster } from "@/components/ui/sonner";
+import { AlertsBell } from "@/components/pulse/AlertsBell";
+
+const WalletConnect = lazy(() => import("@/components/pulse/WalletConnect"));
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -132,6 +137,7 @@ function RootComponent() {
       <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6">
         <Outlet />
       </main>
+      <Toaster />
     </QueryClientProvider>
   );
 }
@@ -150,7 +156,7 @@ function SiteHeader() {
           <span className="grid size-7 place-items-center rounded-md bg-primary font-mono text-sm text-primary-foreground">▮</span>
           <span className="hidden sm:inline">Launchpad Pulse</span>
         </Link>
-        <nav className="flex gap-1 overflow-x-auto text-sm">
+        <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto text-sm sm:justify-center">
           {NAV.map((n) => (
             <Link
               key={n.to}
@@ -163,6 +169,14 @@ function SiteHeader() {
             </Link>
           ))}
         </nav>
+        <div className="flex shrink-0 items-center gap-1">
+          <AlertsBell />
+          <ClientOnly fallback={<div className="h-8 w-24" aria-hidden />}>
+            <Suspense fallback={<div className="h-8 w-24" aria-hidden />}>
+              <WalletConnect />
+            </Suspense>
+          </ClientOnly>
+        </div>
       </div>
     </header>
   );
