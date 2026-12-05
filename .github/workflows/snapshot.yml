@@ -22,4 +22,4 @@ jobs:
             --header "Content-Type: application/json" \
             --data '{}' \
             --max-time 300 \
-            https://project--81092bd7-d4c1-4f10-a41a-74853de5cb1f.lovable.app/api/public/snapshot
+            https://launchpad-pulse-index.lovable.app/api/public/snapshot
