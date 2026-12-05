@@ -7,10 +7,10 @@
 
 # Backup snapshot trigger
 
-- [ ] Accept the external cron bearer secret alongside managed schedule authentication.
-- [ ] Make each 15-minute snapshot slot idempotent, including concurrent triggers.
-- [ ] Add the scheduled and manually dispatchable GitHub Actions workflow.
-- [ ] Verify both authentication paths and duplicate-slot behavior.
+- [x] Accept the external cron bearer secret alongside managed schedule authentication.
+- [x] Make each 15-minute snapshot slot idempotent, including concurrent triggers.
+- [x] Add the scheduled and manually dispatchable GitHub Actions workflow.
+- [x] Verify both authentication paths and duplicate-slot behavior.
 
 # Relative health-score calibration
 

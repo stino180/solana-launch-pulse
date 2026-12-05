@@ -37,9 +37,13 @@ export async function runSnapshot() {
   }
   const tokenIds = pendingLaunchpads.map((l) => l.tokenCgId).filter((x): x is string => !!x);
   const markets = tokenIds.length
-    ? await cgFetch<{ id: string; current_price: number; price_change_percentage_7d_in_currency: number | null }[]>(
-        `/coins/markets?vs_currency=usd&ids=${tokenIds.join(",")}&price_change_percentage=7d`,
-      )
+    ? await cgFetch<
+        {
+          id: string;
+          current_price: number;
+          price_change_percentage_7d_in_currency: number | null;
+        }[]
+      >(`/coins/markets?vs_currency=usd&ids=${tokenIds.join(",")}&price_change_percentage=7d`)
     : [];
 
   const rows = [];
@@ -47,7 +51,9 @@ export async function runSnapshot() {
   for (const lp of pendingLaunchpads) {
     // Estimate launches/24h from the newest-pools window for this DEX.
     const mine = newPools.filter((p) => p.relationships?.dex?.data?.id === lp.dexId);
-    const times = mine.map((p) => Date.parse(p.attributes.pool_created_at ?? "")).filter((t) => t > 0);
+    const times = mine
+      .map((p) => Date.parse(p.attributes.pool_created_at ?? ""))
+      .filter((t) => t > 0);
     const windowMs = times.length > 1 ? Math.max(60_000, now - Math.min(...times)) : 0;
     const newPools24h = windowMs ? Math.round((times.length / windowMs) * DAY) : times.length;
 
@@ -73,7 +79,10 @@ export async function runSnapshot() {
 
     const m = lp.tokenCgId ? markets.find((x) => x.id === lp.tokenCgId) : undefined;
     const tokenChange7d = m?.price_change_percentage_7d_in_currency ?? null;
-    let revenue: { total24h: number | null; total30d: number | null } = { total24h: null, total30d: null };
+    let revenue: { total24h: number | null; total30d: number | null } = {
+      total24h: null,
+      total30d: null,
+    };
     if (lp.llamaSlug) {
       try {
         revenue = await fetchRevenue(lp.llamaSlug);
@@ -81,7 +90,13 @@ export async function runSnapshot() {
         console.error(`DefiLlama revenue failed for ${lp.id}`, e);
       }
     }
-    const s = computeScores({ newPools24h, volume24hUsd, pct1mFdv, tokenChange7d, revenue24hUsd: revenue.total24h });
+    const s = computeScores({
+      newPools24h,
+      volume24hUsd,
+      pct1mFdv,
+      tokenChange7d,
+      revenue24hUsd: revenue.total24h,
+    });
     rows.push({
       launchpad_id: lp.id,
       captured_at: slotStart,
@@ -123,7 +138,10 @@ export async function runSnapshot() {
     const { data: existing } = await supabaseAdmin
       .from("top_launches")
       .select("pool_address")
-      .in("pool_address", tops.map((t) => t.pool_address));
+      .in(
+        "pool_address",
+        tops.map((t) => t.pool_address),
+      );
     const seen = new Set((existing ?? []).map((e) => e.pool_address));
     const fresh = tops.filter((t) => !seen.has(t.pool_address));
     if (fresh.length) {
