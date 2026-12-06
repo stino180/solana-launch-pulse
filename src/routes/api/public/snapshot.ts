@@ -8,8 +8,8 @@ export const Route = createFileRoute("/api/public/snapshot")({
       POST: async ({ request }) => {
         const authFailure = await authenticateCronRequest(request);
         if (authFailure) {
-          const externalSecret = process.env["EXTERNAL_CRON_SECRET"];
-          const match = /^Bearer ([^\s,]+)$/.exec(request.headers.get("authorization") ?? "");
+          const externalSecret = process.env["EXTERNAL_CRON_SECRET"]?.trim();
+          const match = /^Bearer\s+([^\s,]+)$/.exec((request.headers.get("authorization") ?? "").trim());
           const token = match?.[1];
           if (!externalSecret || !token) return authFailure;
 
