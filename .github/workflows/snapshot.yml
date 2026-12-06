@@ -22,4 +22,4 @@ jobs:
             --header "Content-Type: application/json" \
             --data '{}' \
             --max-time 300 \
-            https://launchpad-pulse-index.lovable.app/api/public/snapshot
+            https://stino180-solana-launch-pulse.we93ff.workers.dev/api/public/snapshot
