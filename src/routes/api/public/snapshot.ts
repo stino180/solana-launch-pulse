@@ -22,7 +22,9 @@ export const Route = createFileRoute("/api/public/snapshot")({
           return Response.json({ ok: true, ...(await runSnapshot()) });
         } catch (e) {
           console.error("snapshot failed", e);
-          return Response.json({ ok: false }, { status: 500 });
+          // Only a verified cron caller gets here, so the reason is safe to return and saves digging through logs.
+          const reason = e instanceof Error ? e.message : String(e);
+          return Response.json({ ok: false, error: reason.slice(0, 300) }, { status: 500 });
         }
       },
     },
