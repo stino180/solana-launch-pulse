@@ -108,3 +108,14 @@ grant all on all functions in schema public to service_role;
 alter default privileges in schema public grant all on tables to service_role;
 alter default privileges in schema public grant all on sequences to service_role;
 alter default privileges in schema public grant all on functions to service_role;
+
+-- The dashboard pages read these public numbers with the publishable key (src/lib/db.server.ts).
+-- Read-only for everyone; wallets, watchlists, alerts and nonces stay server-only.
+grant usage on schema public to anon, authenticated;
+grant select on public.launchpads, public.snapshots, public.top_launches to anon, authenticated;
+drop policy if exists "Public read" on public.launchpads;
+create policy "Public read" on public.launchpads for select to anon, authenticated using (true);
+drop policy if exists "Public read" on public.snapshots;
+create policy "Public read" on public.snapshots for select to anon, authenticated using (true);
+drop policy if exists "Public read" on public.top_launches;
+create policy "Public read" on public.top_launches for select to anon, authenticated using (true);
