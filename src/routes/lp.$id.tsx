@@ -92,7 +92,7 @@ function Detail() {
                   <div className="font-mono text-2xl font-bold tabular-nums">{p ? m.fmt(m.value(p)) : "—"}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Sub-score</div>
+                  <div className="text-xs text-muted-foreground">Sub-score</div>
                   <div className="font-mono text-xl font-bold">{p ? m.score(p) : 0}</div>
                 </div>
               </div>
@@ -123,7 +123,7 @@ function RevenueCard({ id, subScore }: { id: string; subScore: number }) {
             Protocol revenue {data.isMock && <span className="text-band-steady">(sample)</span>}
           </h2>
           <div className="text-right">
-            <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Sub-score</div>
+            <div className="text-xs text-muted-foreground">Sub-score</div>
             <div className="font-mono text-xl font-bold">{subScore}</div>
           </div>
         </div>

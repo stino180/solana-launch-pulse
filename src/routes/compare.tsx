@@ -70,7 +70,7 @@ function Compare() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggle(lp.id)}
-                className={cn("inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm", on ? "border-primary bg-accent" : "border-border text-muted-foreground")}
+                className={cn("inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm", on ? "border-primary bg-accent" : "border-border text-muted-foreground")}
               >
                 <span className="size-2 rounded-full" style={{ background: COLORS[i] }} />
                 {lp.name}

@@ -115,10 +115,10 @@ function Inner() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size="sm" disabled={pending}>
+        <Button size="sm" variant="ghost" disabled={pending} className="text-muted-foreground hover:text-foreground">
           <Wallet className="size-4" />
-          <span className="hidden sm:inline">{pending ? "Check your wallet…" : "Connect wallet"}</span>
-          <span className="sm:hidden">{pending ? "…" : "Connect"}</span>
+          <span className="hidden sm:inline">{pending ? "Check your wallet…" : "Sign in with wallet"}</span>
+          <span className="sm:hidden">{pending ? "…" : "Sign in"}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

@@ -23,7 +23,7 @@ export function AlertsBell() {
         <Button variant="ghost" size="icon" className="relative shrink-0" aria-label={`Alerts${unread ? ` (${unread} unread)` : ""}`}>
           <Bell className="size-4" />
           {unread > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 font-mono text-[10px] font-bold text-primary-foreground">
+            <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-md bg-primary px-1 font-mono text-[10px] font-bold text-primary-foreground">
               {unread > 99 ? "99+" : unread}
             </span>
           )}

@@ -38,7 +38,7 @@ export function AlertSettings({ launchpadId }: { launchpadId: string }) {
   }
   return (
     <Card className="p-5">
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-widest text-muted-foreground">Battery alerts</h2>
+      <h2 className="mb-3 text-lg">Battery alerts</h2>
       <form
         className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
         onSubmit={(e) => {

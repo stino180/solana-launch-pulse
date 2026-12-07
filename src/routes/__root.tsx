@@ -102,7 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap",
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
@@ -115,7 +115,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en">
       <head>
         <HeadContent />
       </head>
@@ -150,11 +150,16 @@ const NAV = [
 
 function SiteHeader() {
   return (
-    <header className="sticky top-0 z-10 border-b border-border bg-background/80 backdrop-blur">
+    <header className="sticky top-0 z-10 border-b border-border bg-background">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-        <Link to="/" className="flex shrink-0 items-center gap-2 font-bold tracking-tight">
-          <span className="grid size-7 place-items-center rounded-md bg-primary font-mono text-sm text-primary-foreground">▮</span>
-          <span className="hidden sm:inline">Launchpad Pulse</span>
+        <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="Launchpad Pulse home">
+          <svg viewBox="0 0 24 14" className="h-3.5 w-6" aria-hidden="true">
+            <rect x="0.75" y="0.75" width="19.5" height="12.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <rect x="20.5" y="4.5" width="2.75" height="5" fill="currentColor" />
+            <rect x="3" y="3" width="4" height="8" className="fill-band-busy" />
+            <rect x="8.5" y="3" width="4" height="8" className="fill-band-busy" />
+          </svg>
+          <span className="font-serif text-lg font-semibold tracking-tight">Launchpad Pulse</span>
         </Link>
         <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto text-sm sm:justify-center">
           {NAV.map((n) => (
@@ -162,8 +167,8 @@ function SiteHeader() {
               key={n.to}
               to={n.to}
               activeOptions={{ exact: n.to === "/" }}
-              className="whitespace-nowrap rounded-md px-3 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-              activeProps={{ className: "bg-accent text-foreground" }}
+              className="whitespace-nowrap px-3 py-1.5 text-muted-foreground underline-offset-[0.45em] hover:text-foreground"
+              activeProps={{ className: "text-foreground underline decoration-2" }}
             >
               {n.label}
             </Link>
