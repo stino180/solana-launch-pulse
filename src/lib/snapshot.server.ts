@@ -50,13 +50,14 @@ export async function runSnapshot() {
   const rows = [];
   const tops = [];
   for (const lp of pendingLaunchpads) {
-    // Estimate launches/24h from the newest-pools window for this DEX.
-    const mine = newPools.filter((p) => p.relationships?.dex?.data?.id === lp.dexId);
-    const times = mine
-      .map((p) => Date.parse(p.attributes.pool_created_at ?? ""))
-      .filter((t) => t > 0);
-    const windowMs = times.length > 1 ? Math.max(60_000, now - Math.min(...times)) : 0;
-    const newPools24h = windowMs ? Math.round((times.length / windowMs) * DAY) : times.length;
+    // Launches/24h from this launchpad's own newest pools (Analyst plan and up). On a Demo key,
+    // estimate from the network-wide newest-pools window instead, where Pump.fun crowds out the rest.
+    const newPools24h =
+      (await countNewPools24h(lp.dexId, now)) ??
+      estimateRate(
+        newPools.filter((p) => p.relationships?.dex?.data?.id === lp.dexId),
+        now,
+      );
 
     // Top pools by 24h volume on this DEX: volume plus young pools that crossed $1M FDV.
     const pools: CgPool[] = [];
@@ -160,6 +161,35 @@ export async function runSnapshot() {
     }
   }
   return { inserted: rows.length, topLaunches: tops.length, alerts, skipped: false, slot: slotStart };
+}
+
+// Pools created in the last 24h, as a count or a rate estimated from up to 3 pages of the newest.
+function estimateRate(pools: CgPool[], now: number): number {
+  const times = pools.map((p) => Date.parse(p.attributes.pool_created_at ?? "")).filter((t) => t > 0);
+  const windowMs = times.length > 1 ? Math.max(60_000, now - Math.min(...times)) : 0;
+  return windowMs ? Math.round((times.length / windowMs) * DAY) : times.length;
+}
+
+const PAGE = 20;
+
+/** This DEX's pools created in the last 24 hours via the megafilter, or null if the plan can't use it. */
+async function countNewPools24h(dexId: string, now: number): Promise<number | null> {
+  const pools: CgPool[] = [];
+  for (let page = 1; page <= 3; page++) {
+    let r: { data: CgPool[] };
+    try {
+      r = await cgFetch<{ data: CgPool[] }>(
+        `/onchain/pools/megafilter?networks=solana&dexes=${encodeURIComponent(dexId)}&sort=pool_created_at_desc&pool_created_hour_max=24&page=${page}`,
+      );
+    } catch {
+      return page === 1 ? null : estimateRate(pools, now);
+    }
+    pools.push(...r.data);
+    // A short page means we have every pool from the last 24 hours: an exact count.
+    if (r.data.length < PAGE) return pools.length;
+  }
+  // Three full pages: more than 60 launches a day, so extrapolate from the window they cover.
+  return Math.max(pools.length, estimateRate(pools, now));
 }
 
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
