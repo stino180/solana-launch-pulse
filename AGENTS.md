@@ -37,3 +37,4 @@ use the editor.
 - Pages fall back to deterministic sample data (`src/lib/mock.ts`) when no snapshots or CoinGecko data exist, and show a sample-data notice. Why: the UI must work before the first snapshot.
 - Every chart and table renders `<Attribution />` ("Data by CoinGecko"). Why: CoinGecko attribution requirement.
 - Protocol revenue is the only non-CoinGecko data: fetched from DefiLlama's free API in `src/lib/defillama.server.ts`, slugs in `launchpads.defillama_slug` mirrored as `llamaSlug` in `src/lib/launchpads.ts`. Why: CoinGecko has no launchpad revenue.
+- `vite.config.ts` maps `buffer` to the npm package in the client bundle only. Why: @solana/web3.js (wallet sign-in) needs Buffer in the browser; without it the page crashes on load.

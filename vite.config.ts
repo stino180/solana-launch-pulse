@@ -8,8 +8,24 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { createRequire } from "node:module";
+import type { Plugin } from "vite";
+
+// @solana/web3.js (behind the wallet sign-in) needs Buffer in the browser. Vite would swap
+// "buffer" for an empty stub there and the page would crash on load, so in the client bundle
+// only, resolve it to the "buffer" npm package. The server keeps node:buffer.
+const bufferPath = createRequire(import.meta.url).resolve("buffer/");
+const browserBuffer: Plugin = {
+  name: "pulse-browser-buffer",
+  enforce: "pre",
+  applyToEnvironment: (env) => env.name === "client",
+  resolveId(id) {
+    return id === "buffer" || id === "node:buffer" ? bufferPath : null;
+  },
+};
 
 export default defineConfig({
+  vite: { plugins: [browserBuffer] },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
