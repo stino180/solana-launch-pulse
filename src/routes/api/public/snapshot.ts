@@ -24,9 +24,28 @@ export const Route = createFileRoute("/api/public/snapshot")({
           console.error("snapshot failed", e);
           // Only a verified cron caller gets here, so the reason is safe to return and saves digging through logs.
           const reason = e instanceof Error ? e.message : String(e);
-          return Response.json({ ok: false, error: reason.slice(0, 300) }, { status: 500 });
+          return Response.json({ ok: false, error: reason.slice(0, 300), dbKey: describeKey(process.env["SUPABASE_SERVICE_ROLE_KEY"]) }, { status: 500 });
         }
       },
     },
   },
 });
+
+// Which kind of database key is loaded (never the key itself), to diagnose permission errors.
+function describeKey(key: string | undefined): string {
+  if (!key) return "missing";
+  const k = key.trim();
+  if (k !== key) return "has surrounding whitespace";
+  if (k.startsWith("sb_secret_")) return "secret key (sb_secret_)";
+  if (k.startsWith("sb_publishable_")) return "publishable key (wrong: needs the secret key)";
+  const payload = k.split(".")[1];
+  if (payload) {
+    try {
+      const role = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))).role;
+      return `legacy JWT key, role ${role}`;
+    } catch {
+      /* not a JWT */
+    }
+  }
+  return "unrecognized key format";
+}
