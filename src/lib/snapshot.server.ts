@@ -30,12 +30,20 @@ export async function runSnapshot() {
     return { inserted: 0, topLaunches: 0, skipped: true, slot: slotStart };
   }
 
-  // Network-wide newest pools (shared by all launchpads), used to estimate the 24h launch rate.
+  // Network-wide newest pools (shared by all launchpads), used to estimate each launchpad's 24h
+  // launch rate. 10 pages (200 pools) so smaller launchpads still appear in the sample.
   const newPools: CgPool[] = [];
-  for (let page = 1; page <= 3; page++) {
-    const r = await cgFetch<{ data: CgPool[] }>(`/onchain/networks/solana/new_pools?page=${page}`);
-    newPools.push(...r.data);
+  for (let page = 1; page <= NEW_POOL_PAGES; page++) {
+    try {
+      const r = await cgFetch<{ data: CgPool[] }>(`/onchain/networks/solana/new_pools?page=${page}`);
+      newPools.push(...r.data);
+      if (r.data.length < 20) break;
+    } catch (e) {
+      if (page === 1) throw e;
+      break;
+    }
   }
+  const launchRate = sampleRate(newPools, now);
   const tokenIds = pendingLaunchpads.map((l) => l.tokenCgId).filter((x): x is string => !!x);
   const markets = tokenIds.length
     ? await cgFetch<
@@ -50,14 +58,9 @@ export async function runSnapshot() {
   const rows = [];
   const tops = [];
   for (const lp of pendingLaunchpads) {
-    // Launches/24h from this launchpad's own newest pools (Analyst plan and up). On a Demo key,
-    // estimate from the network-wide newest-pools window instead, where Pump.fun crowds out the rest.
-    const newPools24h =
-      (await countNewPools24h(lp.dexId, now)) ??
-      estimateRate(
-        newPools.filter((p) => p.relationships?.dex?.data?.id === lp.dexId),
-        now,
-      );
+    // Launches/24h = this launchpad's share of the sample x the sample's overall launch rate.
+    const mine = newPools.filter((p) => p.relationships?.dex?.data?.id === lp.dexId).length;
+    const newPools24h = newPools.length ? Math.round((mine / newPools.length) * launchRate) : 0;
 
     // Top pools by 24h volume on this DEX: volume plus young pools that crossed $1M FDV.
     const pools: CgPool[] = [];
@@ -163,33 +166,14 @@ export async function runSnapshot() {
   return { inserted: rows.length, topLaunches: tops.length, alerts, skipped: false, slot: slotStart };
 }
 
-// Pools created in the last 24h, as a count or a rate estimated from up to 3 pages of the newest.
-function estimateRate(pools: CgPool[], now: number): number {
+const NEW_POOL_PAGES = 10;
+
+/** Pools created per 24h across the whole sample: its size over the time it spans. */
+export function sampleRate(pools: CgPool[], now: number): number {
   const times = pools.map((p) => Date.parse(p.attributes.pool_created_at ?? "")).filter((t) => t > 0);
-  const windowMs = times.length > 1 ? Math.max(60_000, now - Math.min(...times)) : 0;
-  return windowMs ? Math.round((times.length / windowMs) * DAY) : times.length;
-}
-
-const PAGE = 20;
-
-/** This DEX's pools created in the last 24 hours via the megafilter, or null if the plan can't use it. */
-async function countNewPools24h(dexId: string, now: number): Promise<number | null> {
-  const pools: CgPool[] = [];
-  for (let page = 1; page <= 3; page++) {
-    let r: { data: CgPool[] };
-    try {
-      r = await cgFetch<{ data: CgPool[] }>(
-        `/onchain/pools/megafilter?networks=solana&dexes=${encodeURIComponent(dexId)}&sort=pool_created_at_desc&pool_created_hour_max=24&page=${page}`,
-      );
-    } catch {
-      return page === 1 ? null : estimateRate(pools, now);
-    }
-    pools.push(...r.data);
-    // A short page means we have every pool from the last 24 hours: an exact count.
-    if (r.data.length < PAGE) return pools.length;
-  }
-  // Three full pages: more than 60 launches a day, so extrapolate from the window they cover.
-  return Math.max(pools.length, estimateRate(pools, now));
+  if (times.length < 2) return times.length;
+  const windowMs = Math.max(60_000, now - Math.min(...times));
+  return Math.round((times.length / windowMs) * DAY);
 }
 
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
