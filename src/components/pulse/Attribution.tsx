@@ -2,8 +2,8 @@ export function Attribution() {
   return (
     <p className="mt-2 text-right text-[11px] text-muted-foreground">
       Data by{" "}
-      <a href="https://www.coingecko.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">
-        CoinGecko
+      <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">
+        CoinGecko API
       </a>
     </p>
   );
