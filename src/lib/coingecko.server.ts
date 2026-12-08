@@ -18,8 +18,9 @@ export async function cgFetch<T = unknown>(path: string): Promise<T> {
   const key = process.env["COINGECKO_API_KEY"]?.trim();
   if (!key) throw new Error("COINGECKO_API_KEY is not set");
   // A paid key only works on the pro host and a demo key only on the demo host. Start with
-  // COINGECKO_PLAN (or what worked last) and switch once if CoinGecko rejects the key there.
-  const first = workingPlan ?? (process.env["COINGECKO_PLAN"]?.trim() === "pro" ? "pro" : "demo");
+  // COINGECKO_PLAN (or what worked last; pro by default, as hackathon keys are Analyst) and switch
+  // once if CoinGecko rejects the key there.
+  const first = workingPlan ?? (process.env["COINGECKO_PLAN"]?.trim() === "demo" ? "demo" : "pro");
   const second = first === "pro" ? "demo" : "pro";
   let res = await request(PLANS[first], path, key);
   if (res.status === 400 || res.status === 401) {
