@@ -7,6 +7,10 @@ import { int, pct, usd } from "@/lib/format";
 import { Battery, BandLegend, CalibrationBadge } from "@/components/pulse/Battery";
 import { Attribution, MockNotice } from "@/components/pulse/Attribution";
 import { StarButton, useWatchlist } from "@/components/pulse/StarButton";
+import { TrendArrows } from "@/components/pulse/Trend";
+import { MarketChart } from "@/components/pulse/MarketChart";
+import { ShareImage } from "@/components/pulse/ShareImage";
+import { marketSeries, scoreChange } from "@/lib/trend";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -35,6 +39,9 @@ function Overview() {
   const leader = [...latest].sort((a, b) => (b.p?.score ?? 0) - (a.p?.score ?? 0))[0];
   const calibrating = Math.min(...data.launchpads.map((lp) => lp.historyDays));
   const updated = new Date(data.updatedAt).toISOString().slice(11, 16);
+  const history = marketSeries(data.launchpads);
+  const marketTrend = { h1: scoreChange(history, 1), h24: scoreChange(history, 24) };
+  const headline = verdict(market, leader ? { name: leader.lp.name, score: leader.p?.score ?? 0 } : undefined);
 
   return (
     <div className="space-y-8">
@@ -44,21 +51,57 @@ function Overview() {
         <p className="text-sm text-muted-foreground">
           Solana launchpad market · updated <span className="font-mono">{updated}</span> UTC
         </p>
-        <h1 className="mt-2 max-w-3xl text-3xl leading-tight sm:text-5xl">
-          {verdict(market, leader ? { name: leader.lp.name, score: leader.p?.score ?? 0 } : undefined)}
-        </h1>
+        <h1 className="mt-2 max-w-3xl text-3xl leading-tight sm:text-5xl">{headline}</h1>
+        <details className="group mt-4 max-w-3xl text-sm">
+          <summary className="cursor-pointer list-none text-muted-foreground underline decoration-dotted underline-offset-4 hover:text-foreground [&::-webkit-details-marker]:hidden">
+            What is this?
+          </summary>
+          <div className="mt-3 space-y-2 border-l-2 border-foreground pl-4 leading-relaxed">
+            <p>
+              Launchpad Pulse is a health meter for the four Solana memecoin launchpads: Pump.fun, LetsBonk, Meteora
+              DBC and Moonshot. Each gets a battery from 0 to 100, refreshed every 15 minutes from CoinGecko's
+              onchain data.
+            </p>
+            <p>
+              The battery mixes how many new tokens launched in the last day, how much they traded, what share of
+              them reached a $1M valuation, the launchpad's own token price, and its revenue. Each is scored against
+              fixed ranges at first, then more and more against the launchpad's own last week.
+            </p>
+            <p>
+              The market battery weights every launchpad by its trading volume. Read it as weather: Dead and Cooling
+              mean few launches and thin trading; Busy and Mania mean the casino is packed. Sign in with a wallet to
+              star launchpads and get alerts when one crosses a level you pick.
+            </p>
+          </div>
+        </details>
       </header>
 
       <section aria-labelledby="market-heading" className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-center">
         <div>
           <h2 id="market-heading" className="text-xl">Market battery</h2>
           <p className="mt-1 text-sm text-muted-foreground">All launchpads, weighted by 24h volume.</p>
+          <TrendArrows h1={marketTrend.h1} h24={marketTrend.h24} className="mt-2" />
         </div>
         <div>
           <Battery score={market} size="lg" />
-          <div className="mt-3">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <BandLegend />
+            <ShareImage
+              market={market}
+              headline={headline}
+              rows={latest.map(({ lp, p }) => ({ name: lp.name, score: p?.score ?? 0 }))}
+            />
           </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="week-heading" className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
+        <div>
+          <h2 id="week-heading" className="text-xl">Last 7 days</h2>
+          <p className="mt-1 text-sm text-muted-foreground">The market battery, hour by hour.</p>
+        </div>
+        <div className="pr-6">
+          <MarketChart points={history} />
         </div>
       </section>
 
@@ -97,6 +140,7 @@ function Overview() {
                     </th>
                     <td className="py-3 pr-3">
                       <Battery score={p?.score ?? 0} size="sm" />
+                      <TrendArrows h1={scoreChange(lp.points, 1)} h24={scoreChange(lp.points, 24)} className="mt-1" />
                     </td>
                     <td className="py-3 pr-3 text-right font-mono">{int(p?.newPools24h ?? 0)}</td>
                     <td className="py-3 pr-3 text-right font-mono">{usd(p?.volume24hUsd ?? 0)}</td>

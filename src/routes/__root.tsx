@@ -12,6 +12,7 @@ import {
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { AlertsBell } from "@/components/pulse/AlertsBell";
+import { THEME_SCRIPT, ThemeToggle } from "@/components/pulse/ThemeToggle";
 
 const WalletConnect = lazy(() => import("@/components/pulse/WalletConnect"));
 
@@ -115,8 +116,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Picks the day or night edition before first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
@@ -175,6 +178,7 @@ function SiteHeader() {
           ))}
         </nav>
         <div className="flex shrink-0 items-center gap-1">
+          <ThemeToggle />
           <AlertsBell />
           <ClientOnly fallback={<div className="h-8 w-24" aria-hidden />}>
             <Suspense fallback={<div className="h-8 w-24" aria-hidden />}>
