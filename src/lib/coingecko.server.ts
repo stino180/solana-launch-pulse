@@ -48,5 +48,5 @@ export type CgPool = {
     fdv_usd: string | null;
     volume_usd?: { h24?: string | null };
   };
-  relationships?: { dex?: { data?: { id?: string } } };
+  relationships?: { dex?: { data?: { id?: string } }; base_token?: { data?: { id?: string } } };
 };

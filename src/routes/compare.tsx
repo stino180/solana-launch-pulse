@@ -39,7 +39,7 @@ const METRICS: { key: keyof Point; label: string; fmt: (v: number) => string }[]
   { key: "score", label: "Health score", fmt: (v) => String(Math.round(v)) },
   { key: "newPools24h", label: "New pools (24h)", fmt: int },
   { key: "volume24hUsd", label: "Volume (24h)", fmt: usd },
-  { key: "pct1mFdv", label: "% reaching $1M FDV", fmt: (v) => pct(v) },
+  { key: "gradRate", label: "% graduating", fmt: (v) => pct(v) },
   { key: "tokenChange7d", label: "Token 7d change", fmt: (v) => pct(v, true) },
 ];
 

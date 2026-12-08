@@ -64,7 +64,7 @@ function Overview() {
             </p>
             <p>
               The battery mixes how many new tokens launched in the last day, how much they traded, what share of
-              them reached a $1M valuation, the launchpad's own token price, and its revenue. Each is scored against
+              them graduated off the bonding curve to a full trading pool, the launchpad's own token price, and its revenue. Each is scored against
               fixed ranges at first, then more and more against the launchpad's own last week.
             </p>
             <p>
@@ -117,7 +117,7 @@ function Overview() {
                 <th scope="col" className="w-56 py-2 pr-3 font-medium">Health</th>
                 <th scope="col" className="py-2 pr-3 text-right font-medium">New pools 24h</th>
                 <th scope="col" className="py-2 pr-3 text-right font-medium">Volume 24h</th>
-                <th scope="col" className="py-2 pr-3 text-right font-medium">Reach $1M FDV</th>
+                <th scope="col" className="py-2 pr-3 text-right font-medium">Graduate</th>
                 <th scope="col" className="py-2 text-right font-medium">Token 7d</th>
               </tr>
             </thead>
@@ -144,7 +144,7 @@ function Overview() {
                     </td>
                     <td className="py-3 pr-3 text-right font-mono">{int(p?.newPools24h ?? 0)}</td>
                     <td className="py-3 pr-3 text-right font-mono">{usd(p?.volume24hUsd ?? 0)}</td>
-                    <td className="py-3 pr-3 text-right font-mono">{pct(p?.pct1mFdv ?? 0)}</td>
+                    <td className="py-3 pr-3 text-right font-mono">{lp.gradDexIds.length ? pct(p?.gradRate ?? 0) : "—"}</td>
                     <td
                       className={`py-3 text-right font-mono ${change == null ? "text-muted-foreground" : change >= 0 ? "text-band-busy" : "text-band-dead"}`}
                     >

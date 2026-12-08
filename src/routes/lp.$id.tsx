@@ -56,7 +56,7 @@ function Detail() {
   const metrics: MetricDef[] = [
     { label: "New pools (24h)", value: (x) => x.newPools24h, fmt: int, score: (x) => x.sNewPools, color: "var(--chart-1)" },
     { label: "Volume (24h)", value: (x) => x.volume24hUsd, fmt: usd, score: (x) => x.sVolume, color: "var(--chart-2)" },
-    { label: "New tokens reaching $1M FDV", value: (x) => x.pct1mFdv, fmt: (v) => pct(v), score: (x) => x.sFdv1m, color: "var(--chart-3)" },
+    { label: "Launches that graduate", value: (x) => x.gradRate, fmt: (v) => pct(v), score: (x) => x.sGrad, color: "var(--chart-3)" },
     {
       label: `${lp.tokenSymbol ?? "Launchpad token"} 7d change`,
       value: (x) => x.tokenChange7d ?? 0,

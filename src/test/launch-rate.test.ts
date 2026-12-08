@@ -31,3 +31,24 @@ describe("sampleRate", () => {
     expect(sampleRate([broken, pool(30), pool(60)], now)).toBe(48);
   });
 });
+
+import { graduationRate } from "@/lib/snapshot.server";
+
+describe("graduationRate", () => {
+  const pool = (dex: string, mint: string) =>
+    ({ attributes: { address: mint, name: "X / SOL", pool_created_at: null, fdv_usd: null }, relationships: { dex: { data: { id: dex } }, base_token: { data: { id: `solana_${mint}` } } } }) as never;
+  const pump = { dexId: "pump-fun", gradDexIds: ["pumpswap"], mintSuffix: "pump" };
+
+  it("counts only graduates with the launchpad's mint ending", () => {
+    const pools = [
+      ...Array.from({ length: 100 }, (_, i) => pool("pump-fun", `a${i}pump`)),
+      pool("pumpswap", "graduatedpump"),
+      pool("pumpswap", "washtradedXYZ"),
+    ];
+    expect(graduationRate(pools, pump)).toBe(1);
+  });
+  it("is 0 with no launches or no graduation DEX", () => {
+    expect(graduationRate([pool("pumpswap", "xpump")], pump)).toBe(0);
+    expect(graduationRate([pool("moonshot", "a")], { dexId: "moonshot", gradDexIds: [], mintSuffix: null })).toBe(0);
+  });
+});

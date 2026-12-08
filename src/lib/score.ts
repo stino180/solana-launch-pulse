@@ -43,8 +43,9 @@ function logScale(v: number, lo: number, hi: number): number {
 export const scoreNewPools = (n: number) => logScale(n, 10, 30_000);
 /** 24h volume in USD: $100k → 0, $500M → 100 (log). */
 export const scoreVolume = (usd: number) => logScale(usd, 100_000, 500_000_000);
-/** % of new tokens reaching $1M FDV: 0% → 0, 2% → 100 (linear). */
-export const scoreFdv1m = (pct: number) => clamp((pct / 2) * 100);
+/** % of launches that graduate off the bonding curve: 0% → 0, 2% → 100 (linear). */
+/** Not measured for this launchpad (null) → neutral 50. */
+export const scoreGrad = (pct: number | null) => (pct == null ? 50 : clamp((pct / 2) * 100));
 /** Launchpad token 7d change: -30% → 0, +30% → 100; no token → 50. */
 export const scoreToken = (change: number | null) =>
   change == null ? 50 : clamp(((change + 30) / 60) * 100);
@@ -52,23 +53,23 @@ export const scoreToken = (change: number | null) =>
 /** 24h protocol revenue in USD: $1k → 0, $1M → 100 (log); no DefiLlama data → 50. */
 export const scoreRevenue = (usd: number | null) => (usd == null ? 50 : logScale(usd, 1_000, 1_000_000));
 
-export type SubScores = { newPools: number; volume: number; fdv1m: number; token: number; revenue: number };
+export type SubScores = { newPools: number; volume: number; grad: number; token: number; revenue: number };
 
 export function overallScore(s: SubScores): number {
-  return clamp(0.3 * s.newPools + 0.3 * s.volume + 0.2 * s.fdv1m + 0.1 * s.token + 0.1 * s.revenue);
+  return clamp(0.3 * s.newPools + 0.3 * s.volume + 0.2 * s.grad + 0.1 * s.token + 0.1 * s.revenue);
 }
 
 export function computeScores(m: {
   newPools24h: number;
   volume24hUsd: number;
-  pct1mFdv: number;
+  gradRate: number | null;
   tokenChange7d: number | null;
   revenue24hUsd: number | null;
 }): SubScores & { score: number } {
   const s: SubScores = {
     newPools: scoreNewPools(m.newPools24h),
     volume: scoreVolume(m.volume24hUsd),
-    fdv1m: scoreFdv1m(m.pct1mFdv),
+    grad: scoreGrad(m.gradRate),
     token: scoreToken(m.tokenChange7d),
     revenue: scoreRevenue(m.revenue24hUsd),
   };
@@ -84,7 +85,7 @@ export function calibratePoints(points: Point[], end: number): { points: Point[]
   const history = {
     newPools: baseline.map((p) => p.newPools24h),
     volume: baseline.map((p) => p.volume24hUsd),
-    fdv1m: baseline.map((p) => p.pct1mFdv),
+    grad: baseline.map((p) => p.gradRate),
     token: baseline.flatMap((p) => (p.tokenChange7d == null ? [] : [p.tokenChange7d])),
     revenue: baseline.flatMap((p) => (p.revenue24hUsd == null ? [] : [p.revenue24hUsd])),
   };
@@ -95,7 +96,7 @@ export function calibratePoints(points: Point[], end: number): { points: Point[]
       const s: SubScores = {
         newPools: blendSubScore(p.sNewPools, relativeScore(p.newPools24h, history.newPools), historyDays),
         volume: blendSubScore(p.sVolume, relativeScore(p.volume24hUsd, history.volume), historyDays),
-        fdv1m: blendSubScore(p.sFdv1m, relativeScore(p.pct1mFdv, history.fdv1m), historyDays),
+        grad: blendSubScore(p.sGrad, relativeScore(p.gradRate, history.grad), historyDays),
         token: blendSubScore(
           p.sToken,
           p.tokenChange7d == null ? 50 : relativeScore(p.tokenChange7d, history.token),
@@ -108,7 +109,7 @@ export function calibratePoints(points: Point[], end: number): { points: Point[]
         ),
       };
       return {
-        ...p, sNewPools: s.newPools, sVolume: s.volume, sFdv1m: s.fdv1m, sToken: s.token, sRevenue: s.revenue,
+        ...p, sNewPools: s.newPools, sVolume: s.volume, sGrad: s.grad, sToken: s.token, sRevenue: s.revenue,
         score: overallScore(s),
       };
     }),

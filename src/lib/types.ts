@@ -4,14 +4,14 @@ export type Point = {
   t: number;
   newPools24h: number;
   volume24hUsd: number;
-  pct1mFdv: number;
+  gradRate: number;
   tokenChange7d: number | null;
   tokenPrice: number | null;
   revenue24hUsd: number | null;
   revenue30dUsd: number | null;
   sNewPools: number;
   sVolume: number;
-  sFdv1m: number;
+  sGrad: number;
   sToken: number;
   sRevenue: number;
   score: number;

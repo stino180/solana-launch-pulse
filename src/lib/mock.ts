@@ -40,15 +40,15 @@ export function mockSeries(days: number, stepMinutes = 60): LaunchpadSeries[] {
       const k = 1 + 0.25 * day + 0.2 * trend + (r() - 0.5) * 0.15;
       const newPools24h = Math.round(b.pools * k);
       const volume24hUsd = b.vol * k * (1 + (r() - 0.5) * 0.2);
-      const pct1mFdv = Math.max(0, b.pct * (1 + 0.4 * trend + (r() - 0.5) * 0.3));
+      const gradRate = Math.max(0, b.pct * (1 + 0.4 * trend + (r() - 0.5) * 0.3));
       const tokenChange7d = b.price == null ? null : 18 * trend + (r() - 0.5) * 6;
       const tokenPrice = b.price == null ? null : b.price * (1 + 0.15 * trend + (r() - 0.5) * 0.03);
       const revenue24hUsd = b.rev * k;
       const revenue30dUsd = b.rev * 30 * (1 + 0.2 * trend);
-      const s = computeScores({ newPools24h, volume24hUsd, pct1mFdv, tokenChange7d, revenue24hUsd });
+      const s = computeScores({ newPools24h, volume24hUsd, gradRate, tokenChange7d, revenue24hUsd });
       return {
-        t, newPools24h, volume24hUsd, pct1mFdv, tokenChange7d, tokenPrice, revenue24hUsd, revenue30dUsd,
-        sNewPools: s.newPools, sVolume: s.volume, sFdv1m: s.fdv1m, sToken: s.token, sRevenue: s.revenue, score: s.score,
+        t, newPools24h, volume24hUsd, gradRate, tokenChange7d, tokenPrice, revenue24hUsd, revenue30dUsd,
+        sNewPools: s.newPools, sVolume: s.volume, sGrad: s.grad, sToken: s.token, sRevenue: s.revenue, score: s.score,
       };
     });
     const calibrated = calibratePoints(points, end);

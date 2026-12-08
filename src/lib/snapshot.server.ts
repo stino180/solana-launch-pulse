@@ -80,7 +80,9 @@ export async function runSnapshot() {
       return c > 0 && now - c <= DAY;
     });
     const hit = young.filter((p) => num(p.attributes.fdv_usd) >= 1_000_000);
-    const pct1mFdv = newPools24h > 0 ? Math.min(100, (hit.length / newPools24h) * 100) : 0;
+    // Graduation rate: graduations over launches within the same new-pools sample (stored in the
+    // legacy pct_1m_fdv column). Bonding-curve pools can't reach $1M, so that metric read 0.
+    const gradRate = lp.gradDexIds.length ? graduationRate(newPools, lp) : null;
 
     const m = lp.tokenCgId ? markets.find((x) => x.id === lp.tokenCgId) : undefined;
     const tokenChange7d = m?.price_change_percentage_7d_in_currency ?? null;
@@ -98,7 +100,7 @@ export async function runSnapshot() {
     const s = computeScores({
       newPools24h,
       volume24hUsd,
-      pct1mFdv,
+      gradRate,
       tokenChange7d,
       revenue24hUsd: revenue.total24h,
     });
@@ -107,12 +109,12 @@ export async function runSnapshot() {
       captured_at: slotStart,
       new_pools_24h: newPools24h,
       volume_24h_usd: volume24hUsd,
-      pct_1m_fdv: pct1mFdv,
+      pct_1m_fdv: gradRate ?? 0,
       token_change_7d: tokenChange7d,
       token_price_usd: m?.current_price ?? null,
       score_new_pools: s.newPools,
       score_volume: s.volume,
-      score_1m_fdv: s.fdv1m,
+      score_1m_fdv: s.grad,
       score_token: s.token,
       revenue_24h_usd: revenue.total24h,
       revenue_30d_usd: revenue.total30d,
@@ -167,6 +169,26 @@ export async function runSnapshot() {
 }
 
 const NEW_POOL_PAGES = 10;
+
+const dexOf = (p: CgPool) => p.relationships?.dex?.data?.id ?? "";
+const mintOf = (p: CgPool) => (p.relationships?.base_token?.data?.id ?? "").replace(/^solana_/, "");
+
+/**
+ * % of a launchpad's launches that graduate: new pools on its graduation DEX (whose mint carries
+ * its vanity ending, when it has one) over its new bonding-curve pools, both in one sample.
+ */
+export function graduationRate(
+  pools: CgPool[],
+  lp: { dexId: string; gradDexIds: string[]; mintSuffix: string | null },
+): number {
+  if (lp.gradDexIds.length === 0) return 0;
+  const launches = pools.filter((p) => dexOf(p) === lp.dexId).length;
+  if (launches === 0) return 0;
+  const grads = pools.filter(
+    (p) => lp.gradDexIds.includes(dexOf(p)) && (!lp.mintSuffix || mintOf(p).endsWith(lp.mintSuffix)),
+  ).length;
+  return Math.min(100, (grads / launches) * 100);
+}
 
 /** Pools created per 24h across the whole sample: its size over the time it spans. */
 export function sampleRate(pools: CgPool[], now: number): number {

@@ -40,9 +40,9 @@ describe("battery bands", () => {
 
 describe("protocol revenue metric", () => {
   it("uses the new weights", () => {
-    expect(overallScore({ newPools: 100, volume: 0, fdv1m: 0, token: 0, revenue: 0 })).toBe(30);
-    expect(overallScore({ newPools: 0, volume: 0, fdv1m: 0, token: 0, revenue: 100 })).toBe(10);
-    expect(overallScore({ newPools: 100, volume: 100, fdv1m: 100, token: 100, revenue: 100 })).toBe(100);
+    expect(overallScore({ newPools: 100, volume: 0, grad: 0, token: 0, revenue: 0 })).toBe(30);
+    expect(overallScore({ newPools: 0, volume: 0, grad: 0, token: 0, revenue: 100 })).toBe(10);
+    expect(overallScore({ newPools: 100, volume: 100, grad: 100, token: 100, revenue: 100 })).toBe(100);
   });
   it("is neutral 50 when a launchpad has no revenue data", () => {
     expect(scoreRevenue(null)).toBe(50);
