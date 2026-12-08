@@ -1,44 +1,85 @@
-# Solana Launch Pulse
+# Launchpad Pulse
 
-Build "Launchpad Pulse", a dashboard showing how busy the Solana memecoin launchpad market is.
+**A live battery meter for Solana's memecoin launchpads: is the casino packed or empty right now?**
 
-Stack: React + Vite + TypeScript + Tailwind + shadcn, Supabase for backend. Dark theme, clean data-dashboard look, works on mobile.
+Live: https://stino180-solana-launch-pulse.we93ff.workers.dev
+Track: Analytics · Long Tail hackathon (CoinGecko API × Superteam)
 
-The centerpiece is a battery / health meter (0-100) with labels: 0-19 Dead, 20-39 Cooling, 40-59 Steady, 60-79 Busy, 80-100 Mania.
+![Overview](docs/screenshots/overview.jpg)
 
-Pages:
+## What it shows
 
-1. Overview: a large market-wide battery, then a card per launchpad (Pump.fun, LetsBonk, Meteora DBC, Moonshot) with its battery, 24h new pools, 24h volume, % of new tokens reaching $1M FDV, and launchpad token 7d price change. A one-line verdict at the top.
+Each launchpad (Pump.fun, LetsBonk, Meteora DBC, Moonshot) gets a 0–100 battery, refreshed every 15 minutes:
 
-2. Launchpad detail (/lp/:id): each metric with a 7-day sparkline and its 0-100 sub-score, plus the launchpad token price chart.
+| Band | Score |
+| --- | --- |
+| Dead | 0–19 |
+| Cooling | 20–39 |
+| Steady | 40–59 |
+| Busy | 60–79 |
+| Mania | 80–100 |
 
-3. Compare: pick 2+ launchpads and a period (24h, 7d, 30d), show their metrics side by side on shared charts.
+The battery blends five signals:
 
-4. Top launches today: table of tokens that hit $1M FDV fastest.
+- **New launches, 24h** (30%): estimated from CoinGecko's newest-pools feed (each launchpad's share of the sample times the sample's launch rate).
+- **Trading volume, 24h** (30%): summed across the launchpad's top pools.
+- **Graduation rate** (20%): the share of launches that leave the bonding curve for a full trading pool, counted in the same sample. It's measured where graduates can be told apart (Pump.fun to PumpSwap, LetsBonk to Raydium, by mint ending); Meteora DBC and Moonshot score neutral.
+- **Launchpad token, 7d** (10%): PUMP, BONK and MET price change.
+- **Protocol revenue, 24h** (10%): from DefiLlama.
 
-Data: all CoinGecko calls go through a Supabase Edge Function named cg-proxy that reads COINGECKO_API_KEY from Supabase secrets. Never put the key in frontend code. Use CoinGecko onchain endpoints for Solana (new_pools, dexes/{dex}/pools) and /coins/{id}/market_chart for launchpad tokens. Add "Data by CoinGecko" attribution with a link under every chart and table.
+Each signal starts on fixed ranges and shifts toward the launchpad's own last 7 days as history builds up, so a quiet day for Pump.fun reads differently from a busy day for Moonshot.
 
-Create a scheduled Edge Function "snapshot" that runs every 15 minutes, computes each launchpad's metrics and writes a row to the snapshots table. Create the tables below. Use mock data in the UI until snapshots exist.
+**Pages:**
 
-[paste the Tables list from the plan here]
+- **Overview:** market battery (volume-weighted), the verdict, 1h and 24h arrows, a 7-day market chart, the launchpad table, and a share-image button.
+- **Launchpad detail:** each signal over time with its sub-score, plus the token price chart.
+- **Compare:** launchpads side by side over 24h, 7d or 30d.
+- **Top launches:** the fastest tokens to reach a $1M valuation.
 
-This project was built with [Lovable](https://lovable.dev).
+There's also a night edition (theme toggle), and wallet sign-in lets you star launchpads and get alerts when a battery crosses a level you pick.
 
-## Build with Lovable
+## How CoinGecko API is used
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/81092bd7-d4c1-4f10-a41a-74853de5cb1f).
+All calls run on the server (`src/lib/coingecko.server.ts`); the key never reaches the browser. A snapshot job stores one row per launchpad every 15 minutes in Supabase, and the pages read those rows, so a visit costs no API calls.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+| Endpoint | Used for |
+| --- | --- |
+| `/onchain/networks/solana/new_pools` (10 pages) | Launch rate per launchpad and graduation rate |
+| `/onchain/networks/solana/dexes/{dex}/pools?sort=h24_volume_usd_desc` | 24h volume per launchpad, and young pools for Top launches |
+| `/coins/markets?ids=pump-fun,bonk,meteora&price_change_percentage=7d` | Launchpad token price and 7-day change |
+| `/coins/{id}/market_chart` | Token price chart on the detail page |
 
-## Development
+## How Solana is used
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+- The whole product measures Solana: its four biggest memecoin launchpads, their DEXes (Pump.fun, PumpSwap, Raydium LaunchLab, Raydium, Meteora DBC, Moonshot) and their tokens.
+- **Sign in with a Solana wallet.** Phantom or Solflare signs a one-time message (no transaction, no fees). The server checks the ed25519 signature against the wallet's public key (`src/lib/wallet-auth.ts`) and opens a session. Your watchlist and alerts are tied to that wallet.
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+## Run it locally
+
+Requirements: [Bun](https://bun.sh) (or Node 20+), a [Supabase](https://supabase.com) project, and a CoinGecko API key.
+
+```bash
+bun install
+cp .env.example .env          # fill in the values
+# In the Supabase SQL editor, run supabase/schema.sql once
+bun run dev
+# Take a first snapshot (repeat every 15 min, or wait for the cron):
+curl -X POST http://localhost:5173/api/public/snapshot -H "Authorization: Bearer $EXTERNAL_CRON_SECRET"
+bun run test
 ```
+
+Until the first snapshot lands, the site shows clearly labeled sample data.
+
+### Environment
+
+See `.env.example`. The committed `.env` holds only the Supabase URL and **publishable** key, which are meant to be public (browsers use them; tables are protected by row-level security). Every secret (`COINGECKO_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `EXTERNAL_CRON_SECRET`, `SESSION_SECRET`) is a Cloudflare Worker secret and never committed.
+
+## Deploy
+
+Cloudflare Workers, built from this repo on every push: build command `bun run build`, deploy command `npx wrangler deploy`. Add the secrets above as **Secret** variables (plain-text variables are wiped on each deploy). Schedule `POST /api/public/snapshot` every 15 minutes with `Authorization: Bearer <EXTERNAL_CRON_SECRET>`. Both cron-job.org and the included GitHub Actions workflow (`.github/workflows/snapshot.yml`) work.
+
+## Stack
+
+TanStack Start (React, server functions), Vite, TypeScript, Tailwind, Supabase (Postgres), tweetnacl for signature checks, Cloudflare Workers. Charts are hand-drawn SVG.
+
+Data by [CoinGecko API](https://www.coingecko.com/en/api). Revenue by [DefiLlama](https://defillama.com).

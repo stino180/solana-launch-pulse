@@ -31,11 +31,13 @@ use the editor.
 
 ## Project rules
 - All CoinGecko calls go through `src/lib/coingecko.server.ts` (`cgFetch`, the "cg-proxy"); the key is read from the `COINGECKO_API_KEY` secret and never reaches the browser. Why: the stack uses server functions, not Supabase Edge Functions.
-- Set secret `COINGECKO_PLAN=pro` to use the Pro API host/header; default is the Demo API. Why: CoinGecko Demo and Pro keys use different hosts.
+- `cgFetch` tries the Pro API host/header first (hackathon keys are Analyst) and switches once to the Demo host if the key is rejected; `COINGECKO_PLAN=demo` starts on Demo. Why: CoinGecko Demo and Pro keys use different hosts.
 - The 15-minute snapshot is the `/api/public/snapshot` route, scheduled as the managed HTTP job `launchpad-snapshot` and guarded by `authenticateCronRequest`. Why: cron callers must be verified.
 - Scoring rules live in `src/lib/score.ts` (pure, tested in `src/test/score.test.ts`). Why: one source for battery bands and sub-scores.
 - Pages fall back to deterministic sample data (`src/lib/mock.ts`) when no snapshots or CoinGecko data exist, and show a sample-data notice. Why: the UI must work before the first snapshot.
-- Every chart and table renders `<Attribution />` ("Data by CoinGecko"). Why: CoinGecko attribution requirement.
+- Every chart and table renders `<Attribution />` ("Data by CoinGecko API"). Why: CoinGecko attribution requirement.
 - Protocol revenue is the only non-CoinGecko data: fetched from DefiLlama's free API in `src/lib/defillama.server.ts`, slugs in `launchpads.defillama_slug` mirrored as `llamaSlug` in `src/lib/launchpads.ts`. Why: CoinGecko has no launchpad revenue.
 - `vite.config.ts` maps `buffer` to the npm package in the client bundle only. Why: @solana/web3.js (wallet sign-in) needs Buffer in the browser; without it the page crashes on load.
+- The graduation rate (share of launches that graduate off the bonding curve, from the new-pools sample; `graduationRate` in `src/lib/snapshot.server.ts`) is stored in the legacy `pct_1m_fdv` / `score_1m_fdv` columns. Launchpads without `gradDexIds` score it neutral and show a dash. Why: bonding-curve pools can't reach $1M FDV, so that metric always read 0, and renaming columns would need a migration.
+- Night edition: `.dark` tokens in `src/styles.css`, chosen before paint by `THEME_SCRIPT` in `src/components/pulse/ThemeToggle.tsx` (system default, remembered in localStorage). Why: no flash of the wrong theme.
 - Visual world is a market page in a financial paper (tokens in `src/styles.css`): newsprint background, black ink, hairline rules, Source Serif 4 for headings, Public Sans for text, IBM Plex Mono for figures, and the five health bands in muted print inks. Small corners, no pills, eyebrow labels, glows or gradients; the battery is drawn with a hairline outline and square segments. Why: it is a market-data page for traders, and it should read like one rather than a generic dark crypto dashboard.
