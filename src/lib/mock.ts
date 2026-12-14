@@ -47,7 +47,9 @@ export function mockSeries(days: number, stepMinutes = 60): LaunchpadSeries[] {
       const revenue30dUsd = b.rev * 30 * (1 + 0.2 * trend);
       const s = computeScores({ newPools24h, volume24hUsd, gradRate, tokenChange7d, revenue24hUsd });
       return {
-        t, newPools24h, volume24hUsd, gradRate, tokenChange7d, tokenPrice, revenue24hUsd, revenue30dUsd,
+        t, newPools24h, volume24hUsd, gradRate,
+        winners: b.pct > 0 ? { m1: Math.round(b.pct * 40 * k), m10: Math.round(b.pct * 6 * k), m50: Math.round(b.pct * 1.5 * k) } : null,
+        tokenChange7d, tokenPrice, revenue24hUsd, revenue30dUsd,
         sNewPools: s.newPools, sVolume: s.volume, sGrad: s.grad, sToken: s.token, sRevenue: s.revenue, score: s.score,
       };
     });

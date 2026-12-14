@@ -5,6 +5,8 @@ export type Point = {
   newPools24h: number;
   volume24hUsd: number;
   gradRate: number;
+  /** Graduates of the last 7 days now worth $1M / $10M / $50M+; null where not measured. */
+  winners: { m1: number; m10: number; m50: number } | null;
   tokenChange7d: number | null;
   tokenPrice: number | null;
   revenue24hUsd: number | null;

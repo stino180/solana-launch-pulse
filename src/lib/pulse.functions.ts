@@ -49,6 +49,10 @@ export const getPulse = createServerFn({ method: "GET" })
             newPools24h: n(r["new_pools_24h"]),
             volume24hUsd: n(r["volume_24h_usd"]),
             gradRate: n(r["pct_1m_fdv"]),
+            winners:
+              r["winners_1m"] == null
+                ? null
+                : { m1: n(r["winners_1m"]), m10: n(r["winners_10m"]), m50: n(r["winners_50m"]) },
             tokenChange7d: r["token_change_7d"] == null ? null : n(r["token_change_7d"]),
             tokenPrice: r["token_price_usd"] == null ? null : n(r["token_price_usd"]),
             revenue24hUsd: r["revenue_24h_usd"] == null ? null : n(r["revenue_24h_usd"]),

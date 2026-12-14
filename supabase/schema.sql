@@ -47,6 +47,10 @@ create table if not exists public.snapshots (
   score numeric not null default 0,
   unique (launchpad_id, captured_at)
 );
+-- Graduates of the last 7 days now worth $1M / $10M / $50M+ (null where not measured).
+alter table public.snapshots add column if not exists winners_1m integer;
+alter table public.snapshots add column if not exists winners_10m integer;
+alter table public.snapshots add column if not exists winners_50m integer;
 create index if not exists snapshots_launchpad_captured on public.snapshots (launchpad_id, captured_at desc);
 create index if not exists snapshots_captured on public.snapshots (captured_at desc);
 

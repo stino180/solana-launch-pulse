@@ -113,6 +113,9 @@ export type Database = {
           launchpad_id: string
           new_pools_24h: number
           pct_1m_fdv: number
+          winners_1m: number | null
+          winners_10m: number | null
+          winners_50m: number | null
           revenue_24h_usd: number | null
           revenue_30d_usd: number | null
           score: number
@@ -132,6 +135,9 @@ export type Database = {
           launchpad_id: string
           new_pools_24h?: number
           pct_1m_fdv?: number
+          winners_1m?: number | null
+          winners_10m?: number | null
+          winners_50m?: number | null
           revenue_24h_usd?: number | null
           revenue_30d_usd?: number | null
           score?: number
@@ -150,6 +156,9 @@ export type Database = {
           launchpad_id?: string
           new_pools_24h?: number
           pct_1m_fdv?: number
+          winners_1m?: number | null
+          winners_10m?: number | null
+          winners_50m?: number | null
           revenue_24h_usd?: number | null
           revenue_30d_usd?: number | null
           score?: number

@@ -52,3 +52,19 @@ describe("graduationRate", () => {
     expect(graduationRate([pool("moonshot", "a")], { dexId: "moonshot", gradDexIds: [], mintSuffix: null })).toBe(0);
   });
 });
+
+import { valueLadder } from "@/lib/snapshot.server";
+
+describe("valueLadder", () => {
+  it("counts each token once, at its best pool, per threshold", () => {
+    expect(
+      valueLadder([
+        { mint: "apump", fdv: 1_200_000 },
+        { mint: "apump", fdv: 12_000_000 },
+        { mint: "bpump", fdv: 60_000_000 },
+        { mint: "cpump", fdv: 900_000 },
+        { mint: "", fdv: 99_000_000 },
+      ]),
+    ).toEqual({ m1: 2, m10: 2, m50: 1 });
+  });
+});

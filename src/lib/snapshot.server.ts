@@ -83,6 +83,14 @@ export async function runSnapshot() {
     // Graduation rate: graduations over launches within the same new-pools sample (stored in the
     // legacy pct_1m_fdv column). Bonding-curve pools can't reach $1M, so that metric read 0.
     const gradRate = lp.gradDexIds.length ? graduationRate(newPools, lp) : null;
+    // Graduates of the last 7 days now worth $1M / $10M / $50M+.
+    const winners = await graduateWinners(lp);
+    const ladder = winners ? valueLadder(winners.map((p) => ({ mint: mintOf(p), fdv: num(p.attributes.fdv_usd) }))) : null;
+    // Graduates under a day old feed Top launches (bonding-curve pools themselves never reach $1M).
+    for (const p of winners ?? []) {
+      const c = Date.parse(p.attributes.pool_created_at ?? "");
+      if (c > 0 && now - c <= DAY && !hit.some((h) => h.attributes.address === p.attributes.address)) hit.push(p);
+    }
 
     const m = lp.tokenCgId ? markets.find((x) => x.id === lp.tokenCgId) : undefined;
     const tokenChange7d = m?.price_change_percentage_7d_in_currency ?? null;
@@ -110,6 +118,9 @@ export async function runSnapshot() {
       new_pools_24h: newPools24h,
       volume_24h_usd: volume24hUsd,
       pct_1m_fdv: gradRate ?? 0,
+      winners_1m: ladder?.m1 ?? null,
+      winners_10m: ladder?.m10 ?? null,
+      winners_50m: ladder?.m50 ?? null,
       token_change_7d: tokenChange7d,
       token_price_usd: m?.current_price ?? null,
       score_new_pools: s.newPools,
@@ -171,7 +182,51 @@ export async function runSnapshot() {
 const NEW_POOL_PAGES = 10;
 
 const dexOf = (p: CgPool) => p.relationships?.dex?.data?.id ?? "";
-const mintOf = (p: CgPool) => (p.relationships?.base_token?.data?.id ?? "").replace(/^solana_/, "");
+const mintOf = (p: CgPool) => (p.relationships?.base_token?.data?.id ?? "").replace(/^[a-z]+_/, "");
+
+export type Ladder = { m1: number; m10: number; m50: number };
+
+/**
+ * How many distinct tokens are worth at least $1M, $10M and $50M (fully diluted, which for
+ * memecoins is the market cap: the whole supply is out). One token with several pools counts once,
+ * at its highest valuation.
+ */
+export function valueLadder(pools: { mint: string; fdv: number }[]): Ladder {
+  const best = new Map<string, number>();
+  for (const p of pools) if (p.mint) best.set(p.mint, Math.max(best.get(p.mint) ?? 0, p.fdv));
+  const values = [...best.values()];
+  return {
+    m1: values.filter((v) => v >= 1_000_000).length,
+    m10: values.filter((v) => v >= 10_000_000).length,
+    m50: values.filter((v) => v >= 50_000_000).length,
+  };
+}
+
+/**
+ * Pools on a launchpad's graduation DEX opened in the last 7 days and worth $1M+, carrying its
+ * mint ending, through CoinGecko's pool megafilter (Analyst plan and up). Null when the launchpad's
+ * graduates can't be told apart, or the plan doesn't allow the megafilter.
+ */
+async function graduateWinners(lp: { gradDexIds: string[]; mintSuffix: string | null }): Promise<CgPool[] | null> {
+  if (lp.gradDexIds.length === 0 || !lp.mintSuffix) return null;
+  const found: CgPool[] = [];
+  for (const dex of lp.gradDexIds) {
+    for (let page = 1; page <= 5; page++) {
+      let r: { data: CgPool[] };
+      try {
+        r = await cgFetch<{ data: CgPool[] }>(
+          `/onchain/pools/megafilter?networks=solana&dexes=${dex}&fdv_usd_min=1000000&pool_created_hour_max=168&sort=fdv_usd_desc&page=${page}`,
+        );
+      } catch (e) {
+        console.error(`megafilter failed for ${dex}`, e);
+        return found.length ? found : null;
+      }
+      found.push(...r.data.filter((p) => mintOf(p).endsWith(lp.mintSuffix!)));
+      if (r.data.length < 20) break;
+    }
+  }
+  return found;
+}
 
 /**
  * % of a launchpad's launches that graduate: new pools on its graduation DEX (whose mint carries

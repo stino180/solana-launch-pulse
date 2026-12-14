@@ -168,6 +168,47 @@ function Overview() {
           <Attribution />
         </div>
       </section>
+
+      <section aria-labelledby="winners-heading" className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
+        <div>
+          <h2 id="winners-heading" className="text-xl">Made it big</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Tokens that graduated in the last 7 days and are worth at least this much now.
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[28rem] text-sm">
+            <thead>
+              <tr className="border-b border-foreground text-left text-xs text-muted-foreground">
+                <th scope="col" className="py-2 pr-3 font-medium">Launchpad</th>
+                <th scope="col" className="py-2 pr-3 text-right font-medium">$1M+</th>
+                <th scope="col" className="py-2 pr-3 text-right font-medium">$10M+</th>
+                <th scope="col" className="py-2 text-right font-medium">$50M+</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ordered.map(({ lp, p }) => {
+                const w = p?.winners ?? null;
+                const cell = (v: number | undefined) =>
+                  w == null ? <span className="text-muted-foreground">—</span> : v;
+                return (
+                  <tr key={lp.id} className="border-b border-border">
+                    <th scope="row" className="py-2.5 pr-3 text-left font-medium">{lp.name}</th>
+                    <td className="py-2.5 pr-3 text-right font-mono">{cell(w?.m1)}</td>
+                    <td className="py-2.5 pr-3 text-right font-mono">{cell(w?.m10)}</td>
+                    <td className="py-2.5 text-right font-mono">{cell(w?.m50)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Counted from CoinGecko's pool search on each graduation DEX (PumpSwap, Raydium), matched by mint ending.
+            Value is fully diluted, which for memecoins equals market cap. Meteora DBC and Moonshot graduates can't be
+            told apart from other pools, so they show a dash.
+          </p>
+        </div>
+      </section>
     </div>
   );
 }
