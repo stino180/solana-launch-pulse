@@ -204,7 +204,7 @@ function Overview() {
             </tbody>
           </table>
           <p className="mt-2 text-xs text-muted-foreground">
-            Counted from CoinGecko's pool search on each graduation DEX (PumpSwap, Raydium), matched by mint ending.
+            Counted from CoinGecko's pool search on each graduation DEX (PumpSwap, Raydium), matched by mint ending, with at least $20k of liquidity so paper valuations don't count.
             Value is fully diluted, which for memecoins equals market cap. Updated hourly; a + means at least that many. Meteora DBC and
             Moonshot graduates can't be told apart from other pools, so they show a dash.
           </p>

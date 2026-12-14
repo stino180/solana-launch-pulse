@@ -205,6 +205,11 @@ export async function runSnapshot() {
 const NEW_POOL_PAGES = 10;
 /** Megafilter pages per graduation DEX (20 pools each), sorted by value, so the biggest come first. */
 const WINNER_PAGES = 3;
+/**
+ * Pools need real money behind them to count: thin pools can print any valuation (a tiny trade
+ * against a huge supply), and those fill the top of a sort-by-value list.
+ */
+const MIN_LIQUIDITY_USD = 20_000;
 
 const dexOf = (p: CgPool) => p.relationships?.dex?.data?.id ?? "";
 const mintOf = (p: CgPool) => (p.relationships?.base_token?.data?.id ?? "").replace(/^[a-z]+_/, "");
@@ -244,7 +249,7 @@ async function graduateWinners(lp: {
       let r: { data: CgPool[] };
       try {
         r = await cgFetch<{ data: CgPool[] }>(
-          `/onchain/pools/megafilter?networks=solana&dexes=${dex}&fdv_usd_min=1000000&pool_created_hour_max=168&sort=fdv_usd_desc&page=${page}`,
+          `/onchain/pools/megafilter?networks=solana&dexes=${dex}&fdv_usd_min=1000000&reserve_in_usd_min=${MIN_LIQUIDITY_USD}&pool_created_hour_max=168&sort=fdv_usd_desc&page=${page}`,
         );
       } catch (e) {
         console.error(`megafilter failed for ${dex}`, e);
