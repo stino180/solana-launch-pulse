@@ -189,12 +189,13 @@ function Overview() {
             <tbody>
               {ordered.map(({ lp, p }) => {
                 const w = p?.winners ?? null;
-                const cell = (v: number | undefined) =>
-                  w == null ? <span className="text-muted-foreground">—</span> : v;
+                // Results come biggest first, so a capped search can only undercount the $1M column.
+                const cell = (v: number | undefined, mayBeMore = false) =>
+                  w == null ? <span className="text-muted-foreground">—</span> : `${v}${mayBeMore && w.capped ? "+" : ""}`;
                 return (
                   <tr key={lp.id} className="border-b border-border">
                     <th scope="row" className="py-2.5 pr-3 text-left font-medium">{lp.name}</th>
-                    <td className="py-2.5 pr-3 text-right font-mono">{cell(w?.m1)}</td>
+                    <td className="py-2.5 pr-3 text-right font-mono">{cell(w?.m1, true)}</td>
                     <td className="py-2.5 pr-3 text-right font-mono">{cell(w?.m10)}</td>
                     <td className="py-2.5 text-right font-mono">{cell(w?.m50)}</td>
                   </tr>
@@ -204,8 +205,8 @@ function Overview() {
           </table>
           <p className="mt-2 text-xs text-muted-foreground">
             Counted from CoinGecko's pool search on each graduation DEX (PumpSwap, Raydium), matched by mint ending.
-            Value is fully diluted, which for memecoins equals market cap. Meteora DBC and Moonshot graduates can't be
-            told apart from other pools, so they show a dash.
+            Value is fully diluted, which for memecoins equals market cap. Updated hourly; a + means at least that many. Meteora DBC and
+            Moonshot graduates can't be told apart from other pools, so they show a dash.
           </p>
         </div>
       </section>

@@ -30,6 +30,25 @@ export async function runSnapshot() {
     return { inserted: 0, topLaunches: 0, skipped: true, slot: slotStart };
   }
 
+  // "Made it big" is refreshed once an hour (the :00 slot) to stay under the Workers limit of
+  // 50 outgoing requests per run; other slots carry the last counts forward (one read).
+  const refreshWinners = new Date(slot).getUTCMinutes() === 0;
+  const lastWinners = new Map<string, { m1: number | null; m10: number | null; m50: number | null; capped: boolean | null }>();
+  if (!refreshWinners) {
+    const { data: prev } = await supabaseAdmin
+      .from("snapshots")
+      .select("launchpad_id, winners_1m, winners_10m, winners_50m, winners_capped, captured_at")
+      .not("winners_1m", "is", null)
+      .gte("captured_at", new Date(slot - 2 * 3_600_000).toISOString())
+      .order("captured_at", { ascending: false })
+      .limit(20);
+    for (const r of prev ?? []) {
+      if (!lastWinners.has(r.launchpad_id)) {
+        lastWinners.set(r.launchpad_id, { m1: r.winners_1m, m10: r.winners_10m, m50: r.winners_50m, capped: r.winners_capped });
+      }
+    }
+  }
+
   // Network-wide newest pools (shared by all launchpads), used to estimate each launchpad's 24h
   // launch rate. 10 pages (200 pools) so smaller launchpads still appear in the sample.
   const newPools: CgPool[] = [];
@@ -83,9 +102,12 @@ export async function runSnapshot() {
     // Graduation rate: graduations over launches within the same new-pools sample (stored in the
     // legacy pct_1m_fdv column). Bonding-curve pools can't reach $1M, so that metric read 0.
     const gradRate = lp.gradDexIds.length ? graduationRate(newPools, lp) : null;
-    // Graduates of the last 7 days now worth $1M / $10M / $50M+.
-    const winners = await graduateWinners(lp);
-    const ladder = winners ? valueLadder(winners.map((p) => ({ mint: mintOf(p), fdv: num(p.attributes.fdv_usd) }))) : null;
+    // Graduates of the last 7 days now worth $1M / $10M / $50M+ (hourly; carried forward between).
+    const found = refreshWinners ? await graduateWinners(lp) : null;
+    const winners = found?.pools ?? null;
+    const ladder = found
+      ? { ...valueLadder(found.pools.map((p) => ({ mint: mintOf(p), fdv: num(p.attributes.fdv_usd) }))), capped: found.capped }
+      : (lastWinners.get(lp.id) ?? null);
     // Graduates under a day old feed Top launches (bonding-curve pools themselves never reach $1M).
     for (const p of winners ?? []) {
       const c = Date.parse(p.attributes.pool_created_at ?? "");
@@ -121,6 +143,7 @@ export async function runSnapshot() {
       winners_1m: ladder?.m1 ?? null,
       winners_10m: ladder?.m10 ?? null,
       winners_50m: ladder?.m50 ?? null,
+      winners_capped: ladder?.capped ?? null,
       token_change_7d: tokenChange7d,
       token_price_usd: m?.current_price ?? null,
       score_new_pools: s.newPools,
@@ -180,6 +203,8 @@ export async function runSnapshot() {
 }
 
 const NEW_POOL_PAGES = 10;
+/** Megafilter pages per graduation DEX (20 pools each), sorted by value, so the biggest come first. */
+const WINNER_PAGES = 3;
 
 const dexOf = (p: CgPool) => p.relationships?.dex?.data?.id ?? "";
 const mintOf = (p: CgPool) => (p.relationships?.base_token?.data?.id ?? "").replace(/^[a-z]+_/, "");
@@ -207,11 +232,15 @@ export function valueLadder(pools: { mint: string; fdv: number }[]): Ladder {
  * mint ending, through CoinGecko's pool megafilter (Analyst plan and up). Null when the launchpad's
  * graduates can't be told apart, or the plan doesn't allow the megafilter.
  */
-async function graduateWinners(lp: { gradDexIds: string[]; mintSuffix: string | null }): Promise<CgPool[] | null> {
+async function graduateWinners(lp: {
+  gradDexIds: string[];
+  mintSuffix: string | null;
+}): Promise<{ pools: CgPool[]; capped: boolean } | null> {
   if (lp.gradDexIds.length === 0 || !lp.mintSuffix) return null;
   const found: CgPool[] = [];
+  let capped = false;
   for (const dex of lp.gradDexIds) {
-    for (let page = 1; page <= 5; page++) {
+    for (let page = 1; page <= WINNER_PAGES; page++) {
       let r: { data: CgPool[] };
       try {
         r = await cgFetch<{ data: CgPool[] }>(
@@ -219,13 +248,15 @@ async function graduateWinners(lp: { gradDexIds: string[]; mintSuffix: string | 
         );
       } catch (e) {
         console.error(`megafilter failed for ${dex}`, e);
-        return found.length ? found : null;
+        return found.length ? { pools: found, capped: true } : null;
       }
       found.push(...r.data.filter((p) => mintOf(p).endsWith(lp.mintSuffix!)));
       if (r.data.length < 20) break;
+      // Still full at the last page: there are more $1M+ pools than we looked at.
+      if (page === WINNER_PAGES) capped = true;
     }
   }
-  return found;
+  return { pools: found, capped };
 }
 
 /**

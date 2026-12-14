@@ -51,6 +51,8 @@ create table if not exists public.snapshots (
 alter table public.snapshots add column if not exists winners_1m integer;
 alter table public.snapshots add column if not exists winners_10m integer;
 alter table public.snapshots add column if not exists winners_50m integer;
+-- True when the search hit its page cap, so the counts are "at least".
+alter table public.snapshots add column if not exists winners_capped boolean;
 create index if not exists snapshots_launchpad_captured on public.snapshots (launchpad_id, captured_at desc);
 create index if not exists snapshots_captured on public.snapshots (captured_at desc);
 
