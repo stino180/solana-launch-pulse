@@ -7,6 +7,10 @@ Track: Analytics · Long Tail hackathon (CoinGecko API × Superteam)
 
 ![Overview](docs/screenshots/overview.jpg)
 
+| Night edition: trend arrows and the 7-day market battery | Launchpad table and Made it big |
+| --- | --- |
+| ![Night edition](docs/screenshots/night-week.jpg) | ![Launchpads and Made it big](docs/screenshots/launchpads-made-it-big.jpg) |
+
 ## What it shows
 
 Each launchpad (Pump.fun, LetsBonk, Meteora DBC, Moonshot) gets a 0–100 battery, refreshed every 15 minutes:
@@ -31,10 +35,10 @@ Each signal starts on fixed ranges and shifts toward the launchpad's own last 7 
 
 **Pages:**
 
-- **Overview:** market battery (volume-weighted), the verdict, 1h and 24h arrows, a 7-day market chart, the launchpad table, and a share-image button.
+- **Overview:** market battery (volume-weighted), the verdict, 1h and 24h arrows, a 7-day market chart, the launchpad table, **Made it big** (graduates of the last 7 days now worth $1M / $10M / $50M+, from the pool megafilter), and a share-image button.
 - **Launchpad detail:** each signal over time with its sub-score, plus the token price chart.
 - **Compare:** launchpads side by side over 24h, 7d or 30d.
-- **Top launches:** the fastest tokens to reach a $1M valuation.
+- **Top launches:** graduates under a day old already worth $1M+.
 
 There's also a night edition (theme toggle), and wallet sign-in lets you star launchpads and get alerts when a battery crosses a level you pick.
 
@@ -48,6 +52,7 @@ All calls run on the server (`src/lib/coingecko.server.ts`); the key never reach
 | `/onchain/networks/solana/dexes/{dex}/pools?sort=h24_volume_usd_desc` | 24h volume per launchpad, and young pools for Top launches |
 | `/coins/markets?ids=pump-fun,bonk,meteora&price_change_percentage=7d` | Launchpad token price and 7-day change |
 | `/coins/{id}/market_chart` | Token price chart on the detail page |
+| `/onchain/pools/megafilter` (Analyst plan) | Made it big: graduates of the last 7 days worth $1M / $10M / $50M+ on PumpSwap and Raydium, with $20k+ liquidity |
 
 ## How Solana is used
 
